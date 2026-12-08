@@ -222,6 +222,22 @@ class ModeleBulletin
         ];
     }
 
+    /** Zones de saisie de la page « Observations générales » (mesurées sur le PDF). */
+    private static function obsChamps(string $pref): array
+    {
+        $cols = ['enseignant' => [28.3, 21.3], 'directeur' => [49.6, 21.3], 'parent' => [70.9, 21.4]];
+        $terms = ['t1' => [19.3, 12.3], 't2' => [35.8, 12.3], 't3' => [52.1, 12.4]];
+        $champs = [];
+        foreach ($terms as $tk => [$ty, $th]) {
+            foreach ($cols as $role => [$cx, $cw]) {
+                $champs[] = self::sa('observations', $pref.'_'.$tk.'_'.$role, $cx, $ty, $cw, $th, 3);
+            }
+        }
+        $champs[] = self::sa('observations', $pref.'_remarques', 7, 65.8, 85.3, 10.2, 2);
+
+        return $champs;
+    }
+
     /** Bornes horizontales (en % de la page) des grilles à visages, mesurées sur les PDF. */
     private const H_GRILLE_36 = [18.5, 21.3, 23.3, 25.3, 27.2, 29.2, 31.2, 33.2, 35.2, 37.2, 39.1, 41.1, 43.1, 45.1, 47.1, 49.1, 51.0, 53.1, 55.0, 57.0, 59.0, 61.0, 63.0, 64.9, 66.9, 68.9, 70.9, 72.9, 74.9, 76.9, 78.8, 80.8, 82.8, 84.8, 86.8, 88.8, 90.8];
 
@@ -256,8 +272,11 @@ class ModeleBulletin
                 $n === 1 => self::coverChamps(),
                 $n === 2 => self::identityChamps(),
                 $n === 5 => [...self::nurseryHeader(), self::grille('na1', '36')],
+                $n === 6 => self::obsChamps('na1'),
                 $n === 7 => [...self::nurseryHeader(), self::grille('na2', '36')],
+                $n === 8 => self::obsChamps('na2'),
                 $n === 9 => [...self::nurseryHeader(), self::grille('na3', '36')],
+                $n === 10 => self::obsChamps('na3'),
                 // 1re page de grille de chaque niveau du primaire (13,17,21,…,45).
                 $n >= 13 && $n <= 45 && (($n - 13) % 4) === 0 => self::primaryHeader(),
                 default => [],
@@ -283,8 +302,10 @@ class ModeleBulletin
                 $n === 2 => self::identityChamps(),
                 $n === 5 => [...$header, self::grille('mf1a', '36')],
                 $n === 6 => [self::grille('mf1b', '24')],
+                $n === 7 => self::obsChamps('mf1'),
                 $n === 8 => [...$header, self::grille('mf2a', '36')],
                 $n === 9 => [self::grille('mf2b', '24')],
+                $n === 10 => self::obsChamps('mf2'),
                 default => [],
             };
             $img = $n === 14 ? null : sprintf('fr/p-%02d.jpg', $n); // p-14 (photos) → page logo

@@ -200,8 +200,14 @@ new class extends Component {
                                     @if ($c['t'] === 'fixe')
                                         <div class="champ-fixe" style="left:{{ $c['x'] }}%;top:{{ $c['y'] }}%;width:{{ $c['w'] }}%;text-align:{{ $c['align'] }};font-size:calc({{ $c['taille'] }} * 1.55cqw);">{{ $valeurs[$c['cle']] ?? '' }}</div>
                                     @elseif ($c['t'] === 'saisie')
-                                        <input type="text" @if($c['cible']==='identite') x-model="identite['{{ $c['cle'] }}']" @else x-model="observations['{{ $c['cle'] }}']" @endif @input="touche()" :disabled="!peut"
-                                            class="champ-saisie" style="left:{{ $c['x'] }}%;top:{{ $c['y'] }}%;width:{{ $c['w'] }}%;">
+                                        @php($mdl = ($c['cible']==='identite' ? 'identite' : 'observations')."['".$c['cle']."']")
+                                        @if (($c['h'] ?? 0) > 0)
+                                            <textarea x-model="{{ $mdl }}" @input="touche()" :disabled="!peut"
+                                                class="champ-zone" style="left:{{ $c['x'] }}%;top:{{ $c['y'] }}%;width:{{ $c['w'] }}%;height:{{ $c['h'] }}%;"></textarea>
+                                        @else
+                                            <input type="text" x-model="{{ $mdl }}" @input="touche()" :disabled="!peut"
+                                                class="champ-saisie" style="left:{{ $c['x'] }}%;top:{{ $c['y'] }}%;width:{{ $c['w'] }}%;">
+                                        @endif
                                     @elseif ($c['t'] === 'grille')
                                         <div class="grille-overlay" style="left:{{ $c['x'] }}%;top:{{ $c['y'] }}%;width:{{ $c['w'] }}%;height:{{ $c['hauteur'] }}%;grid-template-rows:{{ $c['grt'] }};">
                                             @for ($r = 0; $r < $c['lignes']; $r++)
@@ -237,6 +243,8 @@ new class extends Component {
             .champ-fixe { position: absolute; transform: translateY(-50%); font-weight: 600; color: #111; line-height: 1; overflow: hidden; white-space: nowrap; pointer-events: none; }
             .champ-saisie { position: absolute; transform: translateY(-50%); height: 1.7em; background: rgba(255,255,100,.18); border: 0; border-bottom: 1px solid #2563eb; font-size: 1.45cqw; padding: 0 2px; color: #1d4ed8; }
             .champ-saisie:disabled { background: transparent; border-bottom-color: transparent; color: #111; }
+            .champ-zone { position: absolute; background: rgba(255,255,100,.14); border: 0; resize: none; font-size: 1.35cqw; line-height: 1.25; padding: 2px 4px; color: #1d4ed8; overflow: hidden; }
+            .champ-zone:disabled { background: transparent; color: #111; }
             .grille-overlay { position: absolute; display: grid; grid-template-columns: repeat(8, 1fr); }
             .gcell { position: relative; cursor: pointer; }
             .gcell:hover { background: rgba(37,99,235,.08); }
