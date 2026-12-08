@@ -56,7 +56,7 @@ new class extends Component {
         $this->identite = $bulletin->identite ?? [];
         $this->grille = $bulletin->grille ?? [];
         $this->observations = $bulletin->observations ?? [];
-        $this->progression = $bulletin->progression;
+        $this->progression = (int) ($bulletin->progression ?? 0);
     }
 
     public function enregistrer(array $identite, array $grille, array $observations): void
