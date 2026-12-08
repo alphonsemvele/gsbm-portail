@@ -127,7 +127,7 @@ new class extends Component {
             precedent() { if (this.page > 0) { this.page--; this.haut(); } },
             haut() { window.scrollTo({ top: 0, behavior: 'instant' }); },
             set(cle, val) { if (!this.peut) return; this.grille[cle] = (this.grille[cle] === val ? '' : val); this.touche(); },
-            touche() { this.sauvegarde = false; if (this.peut) { clearTimeout(this.minuteur); this.minuteur = setTimeout(() => this.sauver(), 2500); } },
+            touche() { this.sauvegarde = false; this.modif = true; },
             sauver() { if (!this.peut || this.enEnvoi) return; clearTimeout(this.minuteur); this.enEnvoi = true; $wire.enregistrer(this.identite, this.grille, this.observations).then(() => { this.enEnvoi = false; this.sauvegarde = true; setTimeout(() => this.sauvegarde = false, 2000); }).catch(() => { this.enEnvoi = false; }); },
         }">
 

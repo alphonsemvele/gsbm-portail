@@ -62,6 +62,35 @@ class ModeleBulletin
         'LEVEL 3 CLASS FIVE', 'LEVEL 3 CLASS SIX', 'LEVEL 3 CLASS ..........',
     ];
 
+    /** Compétences du primaire FRANCOPHONE (grille à notes : Notes/Cote par UA1-UA8). */
+    public const PRIMAIRE_FR_COMPETENCES = [
+        ['code' => '1a', 'nom' => 'Communiquer en Français (40 pts)', 'lignes' => ['Orale (20)', 'Écrite (15)', 'Savoir-être (5)']],
+        ['code' => '1B', 'nom' => 'Communicate in English (40 marks)', 'lignes' => ['Oral (20)', 'Written (15)', 'Attitudes (5)']],
+        ['code' => '1C', 'nom' => 'Pratiquer une Langue Nationale (20 pts)', 'lignes' => ['Orale (10)', 'Écrite (5)', 'Pratique (3)', 'Savoir-être (2)']],
+        ['code' => '2A', 'nom' => 'Utiliser les Notions de Base en Mathématique (30 pts)', 'lignes' => ['Orale (5)', 'Écrite (20)', 'Savoir-être (5)']],
+        ['code' => '2B', 'nom' => 'Utiliser les notions de base en Science et Technologie (30 pts)', 'lignes' => ['Orale (5)', 'Écrite (15)', 'Pratique (5)', 'Savoir-être (5)']],
+        ['code' => '3a', 'nom' => 'Pratiquer les Valeurs Sociales (20 pts)', 'lignes' => ['Orale (3)', 'Écrite (3)', 'Pratique (10)', 'Savoir-être (4)']],
+        ['code' => '3b', 'nom' => 'Pratiquer les Valeurs Citoyennes (20 pts)', 'lignes' => ['Orale (5)', 'Écrite (5)', 'Pratique (8)', 'Savoir-être (2)']],
+        ['code' => '4', 'nom' => "Démontrer l'Autonomie, l'Esprit d'Initiative, de Créativité et d'Entrepreneuriat (20 pts)", 'lignes' => ['Orale (5)', 'Écrite (3)', 'Pratique (10)', 'Savoir-être (2)']],
+        ['code' => '5', 'nom' => 'Utiliser les concepts de base et les outils des TIC (40 pts)', 'lignes' => ['Orale (4)', 'Écrite (10)', 'Pratique (20)', 'Savoir-être (6)']],
+        ['code' => '6A', 'nom' => 'Pratiquer les activités physiques et sportives (20 pts)', 'lignes' => ['Orale (2)', 'Écrite (2)', 'Pratique (12)', 'Savoir-être (4)']],
+        ['code' => '6B', 'nom' => 'Pratiquer les activités artistiques (20 pts)', 'lignes' => ['Orale (2)', 'Écrite (4)', 'Pratique (12)', 'Savoir-être (2)']],
+    ];
+
+    /** Répartition des compétences du primaire francophone sur les 3 pages de grille. */
+    public const PRIMAIRE_FR_PAGES = [
+        ['1a', '1B', '1C', '2A'],
+        ['2B', '3a', '3b', '4'],
+        ['5', '6A', '6B'],
+    ];
+
+    /** Les niveaux/classes du primaire francophone. */
+    public const PRIMAIRE_FR_NIVEAUX = [
+        'Niveau I — Classe : SIL', 'Niveau I — Classe : CP',
+        'Niveau II — Classe : CE1', 'Niveau II — Classe : CE2',
+        'Niveau III — Classe : CM1', 'Niveau III — Classe : CM2',
+    ];
+
     /** Compétences de la grille maternelle (à visages) — francophone. */
     public const MATERNELLE_COMPETENCES = [
         ['nom' => 'Language', 'sous' => ['Oral', 'Ecrit', 'Pratique', 'Savoir être']],
@@ -166,12 +195,20 @@ class ModeleBulletin
         $p = [
             ['img' => 'pf/p-01.jpg', 'champs' => self::coverChamps()],   // couverture
             ['kind' => 'identity', 'langue' => 'fr'],                     // identité (natif)
+            ['img' => 'pf/p-03.jpg'],                                     // Bienvenue (décoratif)
         ];
-        // Accueil + 6 niveaux (SIL→CM2) à notes + récapitulatifs + cartes + hymne.
-        for ($n = 3; $n <= 31; $n++) {
-            $p[] = ['img' => sprintf('pf/p-%02d.jpg', $n)];
+        // 6 niveaux (SIL→CM2) : grilles à NOTES natives (remplissables) + récapitulatif.
+        foreach (self::PRIMAIRE_FR_NIVEAUX as $i => $niveau) {
+            $pref = 'fp'.$i;
+            foreach (self::PRIMAIRE_FR_PAGES as $codes) {
+                $p[] = ['kind' => 'primaire_fr_grid', 'niveau' => $niveau, 'codes' => $codes, 'pref' => $pref];
+            }
+            $p[] = ['kind' => 'primaire_fr_recap', 'niveau' => $niveau, 'pref' => $pref];
         }
-        $p[] = ['kind' => 'back_cover'];   // 4e de couv (p32 photos retirée → logo)
+        $p[] = ['img' => 'pf/p-29.jpg'];   // carte Afrique
+        $p[] = ['img' => 'pf/p-30.jpg'];   // carte Cameroun
+        $p[] = ['img' => 'pf/p-31.jpg'];   // hymne + règlement
+        $p[] = ['kind' => 'back_cover'];   // 4e de couv (photos retirée → logo)
 
         return $p;
     }
