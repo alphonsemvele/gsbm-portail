@@ -38,3 +38,28 @@ Artisan::command('portail:synchroniser', function () {
 
     return 0;
 })->purpose('Envoie le catalogue des rôles et le personnel au portail La Majestueuse');
+
+/*
+ * Rattrapage de l'effectif.
+ *
+ * Le portail nous envoie la liste du personnel a chaque changement d'acces.
+ * Si l'institut etait hors ligne ce jour-la, la diffusion s'est perdue : on
+ * vient alors chercher la meme liste nous-memes. A lancer apres une coupure,
+ * ou chaque nuit par le planificateur.
+ */
+Artisan::command('portail:effectif', function () {
+    $r = app(\App\Services\EffectifPortail::class)->recupererDuPortail();
+
+    if (isset($r['erreur'])) {
+        $this->error($r['erreur']);
+
+        return 1;
+    }
+
+    $this->info(sprintf(
+        '%d compte(s) créé(s) · %d mis à jour · %d désactivé(s) · %d ignoré(s) · %d en erreur',
+        $r['crees'], $r['mis_a_jour'], $r['desactives'], $r['ignores'], $r['erreurs'] ?? 0,
+    ));
+
+    return 0;
+})->purpose("Récupère au portail l'effectif de l'institut et met à jour les comptes locaux");
