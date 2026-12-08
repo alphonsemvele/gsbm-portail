@@ -23,7 +23,7 @@ use Illuminate\Support\Str;
  */
 class ImporterRentreeGsbm extends Command
 {
-    protected $signature = 'gsbm:rentree {--annee=2026-2027} {--fresh : Vide d\'abord la scolarité GSBM}';
+    protected $signature = 'gsbm:rentree {--annee=2026-2027} {--fresh : Vide d\'abord la scolarité GSBM} {--fichier= : Chemin explicite du tableur}';
 
     protected $description = 'Crée les classes, enseignants et élèves GSBM à partir des documents';
 
@@ -215,10 +215,23 @@ class ImporterRentreeGsbm extends Command
             });
     }
 
-    /** Le tableur d'inscriptions le plus récent dans public/. */
+    /**
+     * Le tableur d'inscriptions le plus récent, cherché dans public/ puis dans
+     * ses sous-dossiers (le fichier déposé peut être à la racine ou rangé dans
+     * public/document/inscription/). Un chemin explicite peut être donné avec
+     * l'option --fichier.
+     */
     private function fichierInscriptions(): ?string
     {
-        $candidats = glob(public_path('INSCRIPTION*.xlsx')) ?: [];
+        if ($explicite = (string) $this->option('fichier')) {
+            return is_file($explicite) ? $explicite : null;
+        }
+
+        $candidats = array_merge(
+            glob(public_path('INSCRIPTION*.xlsx')) ?: [],
+            glob(public_path('*/INSCRIPTION*.xlsx')) ?: [],
+            glob(public_path('*/*/INSCRIPTION*.xlsx')) ?: [],
+        );
         if ($candidats === []) {
             return null;
         }
