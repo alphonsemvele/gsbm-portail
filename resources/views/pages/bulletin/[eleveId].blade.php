@@ -1,6 +1,7 @@
 <?php
 use function Laravel\Folio\{name, middleware};
 use Livewire\Volt\Component;
+use Livewire\Attributes\Computed;
 use App\Models\Eleve;
 use App\Models\Bulletin;
 use App\Bulletins\ModeleBulletin;
@@ -10,7 +11,7 @@ name('bulletin.remplir');
 middleware(['auth', 'verified']);
 
 new class extends Component {
-    public Eleve $eleve;
+    public int $eleveId = 0;
     public string $annee = '';
     public ?string $type = null;
     public array $modele = [];
@@ -21,12 +22,19 @@ new class extends Component {
     public bool $peutModifier = false;
     public string $classeNom = '';
 
-    public function mount(string $eleve): void
+    #[Computed]
+    public function eleve(): Eleve
     {
-        $this->eleve = Eleve::findOrFail($eleve);
+        return Eleve::findOrFail($this->eleveId);
+    }
+
+    public function mount(string $eleveId): void
+    {
+        $this->eleveId = (int) $eleveId;
+        $eleve = Eleve::findOrFail($this->eleveId);
         $this->annee = InscriptionService::anneeCourante();
 
-        $inscription = $this->eleve->inscriptions()
+        $inscription = $eleve->inscriptions()
             ->where('annee_scolaire', $this->annee)
             ->with('classe')->latest('id')->first();
         $classeId = $inscription?->specialite_id;
@@ -39,7 +47,7 @@ new class extends Component {
         abort_unless($estAdmin || $estTitulaire, 403, "Ce bulletin n'est pas de votre ressort.");
         $this->peutModifier = $estAdmin || $estTitulaire;
 
-        $bulletin = Bulletin::pour($this->eleve, $this->annee);
+        $bulletin = Bulletin::pour($eleve, $this->annee);
         $this->type = $bulletin?->type;
         if (! $bulletin || ! ($this->modele = ModeleBulletin::modele($this->type) ?? [])) {
             return; // type à venir (primaire francophone) ou pas d'inscription
@@ -60,7 +68,7 @@ new class extends Component {
         $this->observations = $observations;
         $this->progression = ModeleBulletin::progression($this->type, $grille);
 
-        $bulletin = Bulletin::firstOrNew(['eleve_id' => $this->eleve->id, 'annee_scolaire' => $this->annee]);
+        $bulletin = Bulletin::firstOrNew(['eleve_id' => $this->eleveId, 'annee_scolaire' => $this->annee]);
         $bulletin->forceFill([
             'type' => $this->type,
             'identite' => $identite,
@@ -81,7 +89,7 @@ new class extends Component {
 };
 ?>
 
-<x-layouts.app title="Bulletin — {{ $eleve->nomComplet() }}">
+<x-layouts.app title="Bulletin — {{ $this->eleve->nomComplet() }}">
     @volt
     <div class="max-w-5xl mx-auto px-3 sm:px-6 pb-16">
 
@@ -93,7 +101,7 @@ new class extends Component {
                     @if ($type === 'primaire_franco')
                         Le bulletin du <strong>primaire francophone</strong> sera disponible prochainement.
                     @else
-                        Aucune classe/section reconnue pour {{ $eleve->nomComplet() }} en {{ $annee }}.
+                        Aucune classe/section reconnue pour {{ $this->eleve->nomComplet() }} en {{ $annee }}.
                     @endif
                 </p>
                 <a href="{{ $this->retour() }}" class="inline-block mt-6 px-5 py-2.5 rounded-xl bg-gray-900 text-white text-sm font-semibold">Retour</a>
@@ -133,7 +141,7 @@ new class extends Component {
             <div class="sticky top-0 z-30 -mx-3 sm:mx-0 mb-5 bg-white/95 backdrop-blur border-b border-gray-200 px-3 sm:px-5 py-3 flex flex-wrap items-center gap-3 sm:rounded-b-2xl shadow-sm">
                 <a href="{{ $this->retour() }}" class="text-gray-500 hover:text-gray-800 text-sm">← Retour</a>
                 <div class="flex-1 min-w-[180px]">
-                    <div class="font-bold text-gray-900 leading-tight">{{ $eleve->nomComplet() }}</div>
+                    <div class="font-bold text-gray-900 leading-tight">{{ $this->eleve->nomComplet() }}</div>
                     <div class="text-xs text-gray-500">{{ $classeNom }} · {{ \App\Bulletins\ModeleBulletin::libelleType($type) }} · {{ $annee }}</div>
                 </div>
                 <div class="flex items-center gap-2">

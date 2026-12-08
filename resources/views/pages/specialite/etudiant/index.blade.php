@@ -106,7 +106,7 @@ new class extends Component {
                                 <td class="p-3">
                                     <div class="flex items-center gap-1">
                                         <button type="button" wire:click="$set('detailId', {{ $i->id }})" class="bouton-icone text-sky-600 hover:bg-sky-50" title="Fiche" aria-label="Fiche"><x-icone-action nom="voir" /></button>
-                                        <a href="{{ route('bulletin.remplir', ['eleve' => $e->id]) }}" class="inline-flex items-center gap-1 rounded-lg bg-indigo-50 px-2.5 py-1.5 text-xs font-semibold text-indigo-700 hover:bg-indigo-100" title="Ouvrir le bulletin">
+                                        <a href="{{ route('bulletin.remplir', $e->id) }}" class="inline-flex items-center gap-1 rounded-lg bg-indigo-50 px-2.5 py-1.5 text-xs font-semibold text-indigo-700 hover:bg-indigo-100" title="Ouvrir le bulletin">
                                             <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h7l5 5v11a2 2 0 01-2 2z"/></svg>
                                             Bulletin
                                         </a>
