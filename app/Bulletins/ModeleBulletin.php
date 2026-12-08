@@ -146,6 +146,67 @@ class ModeleBulletin
         return $type === 'anglophone' ? self::pagesAnglophone() : self::pagesMaternelle();
     }
 
+    /**
+     * Livret HYBRIDE : les pages de saisie sont digitalisées (HTML natif, « kind »),
+     * les pages décoratives/informatives sont posées en image (« img »).
+     *
+     * @return array<int,array<string,mixed>>
+     */
+    public static function pagesHybride(string $type): array
+    {
+        return $type === 'anglophone' ? self::hybrideAnglophone() : self::hybrideMaternelle();
+    }
+
+    private static function hybrideAnglophone(): array
+    {
+        $p = [
+            ['kind' => 'cover', 'langue' => 'en', 'titre' => 'REPORT CARD', 'sous_titre' => 'NURSERY AND PRIMARY SCHOOL'],
+            ['kind' => 'identity', 'langue' => 'en'],
+            ['img' => 'ang/p-03.jpg'],   // Welcome to nursery
+            ['img' => 'ang/p-04.jpg'],   // Dear parents / légende
+        ];
+        foreach (['na1', 'na2', 'na3'] as $pref) {
+            $p[] = ['kind' => 'grille_visages', 'competences' => 'nursery', 'pref' => $pref];
+            $p[] = ['kind' => 'obs_trimestres', 'langue' => 'en', 'pref' => $pref];
+        }
+        $p[] = ['img' => 'ang/p-11.jpg'];   // Welcome to primary
+        $p[] = ['img' => 'ang/p-12.jpg'];   // Note to teachers
+        foreach (self::PRIMAIRE_NIVEAUX as $i => $niveau) {
+            $pref = 'pp'.$i;
+            foreach (self::PRIMAIRE_PAGES as $gi => $codes) {
+                $p[] = ['kind' => 'primary_grid', 'niveau' => $niveau, 'codes' => $codes, 'pref' => $pref, 'dernier' => $gi === count(self::PRIMAIRE_PAGES) - 1];
+            }
+            $p[] = ['kind' => 'primary_summary', 'niveau' => $niveau, 'pref' => $pref];
+        }
+        $p[] = ['img' => 'ang/p-49.jpg'];   // carte Afrique
+        $p[] = ['img' => 'ang/p-50.jpg'];   // carte Cameroun
+        $p[] = ['img' => 'ang/p-51.jpg'];   // hymne + règlement
+        $p[] = ['img' => 'ang/p-52.jpg'];   // 4e de couverture
+
+        return $p;
+    }
+
+    private static function hybrideMaternelle(): array
+    {
+        $p = [
+            ['kind' => 'cover', 'langue' => 'fr', 'titre' => 'BULLETIN SCOLAIRE', 'sous_titre' => 'MATERNELLE'],
+            ['kind' => 'identity', 'langue' => 'fr'],
+            ['img' => 'fr/p-03.jpg'],   // Bienvenue
+            ['img' => 'fr/p-04.jpg'],   // Note / légende
+        ];
+        foreach (['mf1', 'mf2'] as $pref) {
+            $p[] = ['kind' => 'grille_visages', 'competences' => 'maternelle', 'pref' => $pref, 'moitie' => 1];
+            $p[] = ['kind' => 'grille_visages', 'competences' => 'maternelle', 'pref' => $pref, 'moitie' => 2];
+            $p[] = ['kind' => 'obs_trimestres', 'langue' => 'fr', 'pref' => $pref];
+        }
+        $p[] = ['img' => 'fr/p-11.jpg'];   // carte Afrique
+        $p[] = ['img' => 'fr/p-12.jpg'];   // carte Cameroun
+        $p[] = ['img' => 'fr/p-13.jpg'];   // hymne + règlement
+        $p[] = ['kind' => 'back_cover'];   // 4e de couv (p14 photos retirée → logo)
+
+        return $p;
+    }
+
     /** Nom officiel de l'école, tel qu'imprimé sur chaque livret. */
     public static function ecole(string $type): string
     {

@@ -13,7 +13,7 @@
     <div class="font-bold">{{ $niveau }}</div>
     <div>SCHOOL YEAR : <strong>{{ $annee }}</strong></div>
 </div>
-<div class="text-xs mb-3">CLASS TEACHER : <input type="text" x-model="identite.enseignant" :disabled="!peut" class="border-b border-gray-400 w-64 bg-transparent"></div>
+<div class="text-xs mb-3">CLASS TEACHER : <span class="font-semibold border-b border-gray-400">{{ $valeurs['enseignant'] ?? '' }}</span></div>
 
 <div class="overflow-x-auto">
 <table class="border-collapse text-[9px] w-full" style="min-width: 720px;">

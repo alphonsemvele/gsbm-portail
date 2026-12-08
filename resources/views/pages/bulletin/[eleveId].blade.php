@@ -4,7 +4,6 @@ use Livewire\Volt\Component;
 use Livewire\Attributes\Computed;
 use App\Models\Eleve;
 use App\Models\Bulletin;
-use App\Models\Specialite;
 use App\Bulletins\ModeleBulletin;
 use App\Services\InscriptionService;
 
@@ -55,60 +54,28 @@ new class extends Component {
             return;
         }
 
-        $this->pages = ModeleBulletin::pagesImages($this->type);
+        $this->pages = ModeleBulletin::pagesHybride($this->type);
         $this->identite = $bulletin->identite ?? [];
         $this->grille = $bulletin->grille ?? [];
         $this->observations = $bulletin->observations ?? [];
+        $this->progression = (int) ($bulletin->progression ?? 0);
 
         $titulaire = $classe?->responsable;
         $this->valeurs = [
-            'nom' => $eleve->nom,
-            'prenoms' => $eleve->prenoms,
+            'nom' => (string) $eleve->nom,
+            'prenoms' => (string) $eleve->prenoms,
             'ecole' => ModeleBulletin::ecole($this->type),
             'enseignant' => $titulaire ? trim($titulaire->name.' '.$titulaire->lastname) : '',
             'classe' => $this->classeNom,
             'annee' => $this->annee,
-            'date_naissance_lieu' => trim(($eleve->date_naissance?->format('d/m/Y') ?? '').($eleve->lieu_naissance ? '   à   '.$eleve->lieu_naissance : '')),
         ];
-        $this->progression = $this->calculerProgression();
-    }
-
-    private function calculerProgression(): int
-    {
-        $total = 0;
-        $remplis = 0;
-        foreach ($this->pages as $page) {
-            foreach ($page['champs'] as $c) {
-                if (($c['t'] ?? '') === 'saisie') {
-                    $total++;
-                    $val = ($c['cible'] === 'identite' ? $this->identite : $this->observations)[$c['cle']] ?? '';
-                    if (trim((string) $val) !== '') {
-                        $remplis++;
-                    }
-                } elseif (($c['t'] ?? '') === 'grille') {
-                    for ($r = 0; $r < $c['lignes']; $r++) {
-                        for ($m = 0; $m < 8; $m++) {
-                            $total++;
-                            if (! empty($this->grille[$c['pref'].'.r'.$r.'.m'.$m] ?? null)) {
-                                $remplis++;
-                            }
-                        }
-                    }
-                }
-            }
-        }
-
-        return $total ? (int) round($remplis / $total * 100) : 0;
     }
 
     public function enregistrer(array $identite, array $grille, array $observations): void
     {
         abort_unless($this->peutModifier && $this->pages, 403);
 
-        $this->identite = $identite;
-        $this->grille = $grille;
-        $this->observations = $observations;
-        $this->progression = $this->calculerProgression();
+        $this->progression = ModeleBulletin::progression($this->type, $grille);
 
         $bulletin = Bulletin::firstOrNew(['eleve_id' => $this->eleveId, 'annee_scolaire' => $this->annee]);
         $bulletin->forceFill([
@@ -156,13 +123,14 @@ new class extends Component {
             peut: @js($peutModifier),
             enEnvoi: false, sauvegarde: false, minuteur: null,
             ordre: ['', 'SA', 'SPA', 'SNA'],
-            tiers: { SA: 0, SPA: 1, SNA: 2 },
-            coul: { SA: '#1e3a8a', SPA: '#ca8a04', SNA: '#dc2626' },
+            couleurs: { SA: '#1e3a8a', SPA: '#ca8a04', SNA: '#dc2626' },
+            faces: { '': '', SA: '☺', SPA: '😐', SNA: '☹' },
             suivant() { if (this.page < this.total - 1) { this.page++; this.haut(); } },
             precedent() { if (this.page > 0) { this.page--; this.haut(); } },
             haut() { window.scrollTo({ top: 0, behavior: 'instant' }); },
-            cyc(c) { if (!this.peut) return; const i = this.ordre.indexOf(this.grille[c] || ''); this.grille[c] = this.ordre[(i + 1) % 4]; this.touche(); },
-            anneau(c) { const v = this.grille[c] || ''; if (!v) return 'display:none'; return 'display:block;left:' + (this.tiers[v] * 33.333) + '%;border-color:' + this.coul[v]; },
+            cycle(cle) { if (!this.peut) return; const i = this.ordre.indexOf(this.grille[cle] || ''); this.grille[cle] = this.ordre[(i + 1) % 4]; this.touche(); },
+            styleCase(cle) { const v = this.grille[cle] || ''; return v ? ('background:' + this.couleurs[v] + ';color:#fff;') : ''; },
+            face(cle) { return this.faces[this.grille[cle] || '']; },
             touche() { this.sauvegarde = false; if (this.peut) { clearTimeout(this.minuteur); this.minuteur = setTimeout(() => this.sauver(), 2500); } },
             sauver() { if (!this.peut || this.enEnvoi) return; clearTimeout(this.minuteur); this.enEnvoi = true; $wire.enregistrer(this.identite, this.grille, this.observations).then(() => { this.enEnvoi = false; this.sauvegarde = true; setTimeout(() => this.sauvegarde = false, 2000); }).catch(() => { this.enEnvoi = false; }); },
         }">
@@ -189,41 +157,16 @@ new class extends Component {
                 <button type="button" @click="suivant()" :disabled="page===total-1" class="px-4 py-2 rounded-lg border border-gray-300 bg-white text-sm font-semibold disabled:opacity-40 hover:bg-gray-50">Suivant →</button>
             </div>
 
-            {{-- La feuille A4 courante : image du PDF + champs superposés --}}
+            {{-- La feuille A4 courante --}}
             <div class="px-2 sm:px-4 flex justify-center">
                 @foreach ($pages as $i => $page)
                     <template x-if="page === {{ $i }}">
                         <div class="feuille-a4">
-                            @if ($page['img'])
+                            @if (isset($page['img']))
                                 <img src="/bulletins/{{ $page['img'] }}" alt="Page {{ $i + 1 }}" class="w-full block select-none" draggable="false">
-                                @foreach ($page['champs'] as $c)
-                                    @if ($c['t'] === 'fixe')
-                                        <div class="champ-fixe" style="left:{{ $c['x'] }}%;top:{{ $c['y'] }}%;width:{{ $c['w'] }}%;text-align:{{ $c['align'] }};font-size:calc({{ $c['taille'] }} * 1.55cqw);">{{ $valeurs[$c['cle']] ?? '' }}</div>
-                                    @elseif ($c['t'] === 'saisie')
-                                        @php($mdl = ($c['cible']==='identite' ? 'identite' : 'observations')."['".$c['cle']."']")
-                                        @if (($c['h'] ?? 0) > 0)
-                                            <textarea x-model="{{ $mdl }}" @input="touche()" :disabled="!peut"
-                                                class="champ-zone" style="left:{{ $c['x'] }}%;top:{{ $c['y'] }}%;width:{{ $c['w'] }}%;height:{{ $c['h'] }}%;"></textarea>
-                                        @else
-                                            <input type="text" x-model="{{ $mdl }}" @input="touche()" :disabled="!peut"
-                                                class="champ-saisie" style="left:{{ $c['x'] }}%;top:{{ $c['y'] }}%;width:{{ $c['w'] }}%;">
-                                        @endif
-                                    @elseif ($c['t'] === 'grille')
-                                        <div class="grille-overlay" style="left:{{ $c['x'] }}%;top:{{ $c['y'] }}%;width:{{ $c['w'] }}%;height:{{ $c['hauteur'] }}%;grid-template-rows:{{ $c['grt'] }};">
-                                            @for ($r = 0; $r < $c['lignes']; $r++)
-                                                @for ($m = 0; $m < 8; $m++)
-                                                    @php($k = $c['pref'].'.r'.$r.'.m'.$m)
-                                                    <div class="gcell" @click="cyc('{{ $k }}')"><div class="gring" :style="anneau('{{ $k }}')"></div></div>
-                                                @endfor
-                                            @endfor
-                                        </div>
-                                    @endif
-                                @endforeach
                             @else
-                                {{-- Page sans image (4e de couverture) : logo --}}
-                                <div class="flex flex-col items-center justify-center" style="min-height:1000px;">
-                                    <img src="/images/logo.png" alt="GSBM" class="w-40 h-40 object-contain" onerror="this.style.display='none'">
-                                    <div class="mt-4 text-center text-[#1e2a52]"><div class="font-extrabold text-xl">GROUPE SCOLAIRE BILINGUE</div><div class="font-extrabold text-lg">LA MAJESTUEUSE</div></div>
+                                <div class="p-5 sm:p-8">
+                                    @include('components.bulletin.page', ['page' => $page, 'type' => $type, 'annee' => $annee, 'valeurs' => $valeurs])
                                 </div>
                             @endif
                         </div>
@@ -239,16 +182,7 @@ new class extends Component {
         </div>
 
         <style>
-            .feuille-a4 { position: relative; width: 794px; max-width: 100%; background: #fff; box-shadow: 0 1px 10px rgba(0,0,0,.18); margin-bottom: 24px; container-type: inline-size; }
-            .champ-fixe { position: absolute; transform: translateY(-50%); font-weight: 600; color: #111; line-height: 1; overflow: hidden; white-space: nowrap; pointer-events: none; }
-            .champ-saisie { position: absolute; transform: translateY(-50%); height: 1.7em; background: rgba(255,255,100,.18); border: 0; border-bottom: 1px solid #2563eb; font-size: 1.45cqw; padding: 0 2px; color: #1d4ed8; }
-            .champ-saisie:disabled { background: transparent; border-bottom-color: transparent; color: #111; }
-            .champ-zone { position: absolute; background: rgba(255,255,100,.14); border: 0; resize: none; font-size: 1.35cqw; line-height: 1.25; padding: 2px 4px; color: #1d4ed8; overflow: hidden; }
-            .champ-zone:disabled { background: transparent; color: #111; }
-            .grille-overlay { position: absolute; display: grid; grid-template-columns: repeat(8, 1fr); }
-            .gcell { position: relative; cursor: pointer; }
-            .gcell:hover { background: rgba(37,99,235,.08); }
-            .gring { position: absolute; top: 10%; height: 80%; width: 33.333%; border: 2.5px solid; border-radius: 50%; box-sizing: border-box; pointer-events: none; }
+            .feuille-a4 { position: relative; width: 794px; max-width: 100%; background: #fff; box-shadow: 0 1px 10px rgba(0,0,0,.18); margin-bottom: 24px; }
         </style>
         @endif
     </div>

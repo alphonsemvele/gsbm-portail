@@ -11,7 +11,7 @@
     {{ $page['langue'] === 'en' ? 'Academic Year' : 'Année académique' }} : <strong>{{ $annee }}</strong>
 </p>
 <div class="mt-10 space-y-5 max-w-xl mx-auto">
-    <x-bulletin.ligne :label="$page['langue'] === 'en' ? 'Name' : 'Nom'" champ="identite.nom" />
-    <x-bulletin.ligne :label="$page['langue'] === 'en' ? 'Surname' : 'Prénom'" champ="identite.prenoms" />
+    <x-bulletin.fige :label="$page['langue'] === 'en' ? 'Name' : 'Nom'" :valeur="$valeurs['nom'] ?? ''" />
+    <x-bulletin.fige :label="$page['langue'] === 'en' ? 'Surname' : 'Prénom'" :valeur="$valeurs['prenoms'] ?? ''" />
     <x-bulletin.ligne :label="$page['langue'] === 'en' ? 'Parent Address' : 'Adresse Parent'" champ="identite.adresse_parent" />
 </div>

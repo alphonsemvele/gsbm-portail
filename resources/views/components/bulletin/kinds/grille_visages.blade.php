@@ -13,11 +13,12 @@
 @endphp
 
 @if ($avecEntete)
-    <div class="grid grid-cols-3 gap-2 text-xs mb-2">
-        <div class="col-span-2">École : <span class="border-b border-gray-400 inline-block w-40">&nbsp;</span></div>
-        <div>Classe : <input type="text" x-model="identite.classe" :disabled="!peut" class="border-b border-gray-400 w-24 bg-transparent"></div>
+    <div class="flex flex-wrap gap-x-6 gap-y-1 text-xs mb-2">
+        <div>École : <span class="font-semibold border-b border-gray-400">{{ $valeurs['ecole'] ?? '' }}</span></div>
+        <div>Année : <span class="font-semibold border-b border-gray-400">{{ $valeurs['annee'] ?? '' }}</span></div>
+        <div>Classe : <span class="font-semibold border-b border-gray-400">{{ $valeurs['classe'] ?? '' }}</span></div>
     </div>
-    <div class="text-xs mb-2">Enseignant : <input type="text" x-model="identite.enseignant" :disabled="!peut" class="border-b border-gray-400 w-64 bg-transparent"></div>
+    <div class="text-xs mb-2">Enseignant : <span class="font-semibold border-b border-gray-400">{{ $valeurs['enseignant'] ?? '' }}</span></div>
 @endif
 
 <div class="overflow-x-auto">
