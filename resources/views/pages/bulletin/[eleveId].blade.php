@@ -4,6 +4,7 @@ use Livewire\Volt\Component;
 use Livewire\Attributes\Computed;
 use App\Models\Eleve;
 use App\Models\Bulletin;
+use App\Models\Specialite;
 use App\Bulletins\ModeleBulletin;
 use App\Services\InscriptionService;
 
@@ -15,6 +16,7 @@ new class extends Component {
     public string $annee = '';
     public ?string $type = null;
     public array $pages = [];
+    public array $valeurs = [];
     public array $identite = [];
     public array $grille = [];
     public array $observations = [];
@@ -36,9 +38,10 @@ new class extends Component {
 
         $inscription = $eleve->inscriptions()
             ->where('annee_scolaire', $this->annee)
-            ->with('classe')->latest('id')->first();
+            ->with('classe.responsable')->latest('id')->first();
+        $classe = $inscription?->classe;
         $classeId = $inscription?->specialite_id;
-        $this->classeNom = $inscription?->classe?->name ?? '—';
+        $this->classeNom = $classe?->name ?? '—';
 
         $u = auth()->user();
         $estAdmin = $u->aLeRole('admin');
@@ -52,24 +55,57 @@ new class extends Component {
             return;
         }
 
-        $this->pages = ModeleBulletin::pages($this->type);
+        $this->pages = ModeleBulletin::pagesImages($this->type);
         $this->identite = $bulletin->identite ?? [];
         $this->grille = $bulletin->grille ?? [];
         $this->observations = $bulletin->observations ?? [];
-        $this->progression = (int) ($bulletin->progression ?? 0);
+
+        $titulaire = $classe?->responsable;
+        $this->valeurs = [
+            'nom' => $eleve->nom,
+            'prenoms' => $eleve->prenoms,
+            'ecole' => ModeleBulletin::ecole($this->type),
+            'enseignant' => $titulaire ? trim($titulaire->name.' '.$titulaire->lastname) : '',
+            'classe' => $this->classeNom,
+            'annee' => $this->annee,
+            'date_naissance_lieu' => trim(($eleve->date_naissance?->format('d/m/Y') ?? '').($eleve->lieu_naissance ? '   à   '.$eleve->lieu_naissance : '')),
+        ];
+        $this->progression = $this->calculerProgression();
     }
 
-    public function enregistrer(array $identite, array $grille, array $observations): void
+    private function calculerProgression(): int
+    {
+        $total = 0;
+        $remplis = 0;
+        foreach ($this->pages as $page) {
+            foreach ($page['champs'] as $c) {
+                if (($c['t'] ?? '') !== 'saisie') {
+                    continue;
+                }
+                $total++;
+                $val = ($c['cible'] === 'identite' ? $this->identite : $this->observations)[$c['cle']] ?? '';
+                if (trim((string) $val) !== '') {
+                    $remplis++;
+                }
+            }
+        }
+
+        return $total ? (int) round($remplis / $total * 100) : 0;
+    }
+
+    public function enregistrer(array $identite, array $observations): void
     {
         abort_unless($this->peutModifier && $this->pages, 403);
 
-        $this->progression = ModeleBulletin::progression($this->type, $grille);
+        $this->identite = $identite;
+        $this->observations = $observations;
+        $this->progression = $this->calculerProgression();
 
         $bulletin = Bulletin::firstOrNew(['eleve_id' => $this->eleveId, 'annee_scolaire' => $this->annee]);
         $bulletin->forceFill([
             'type' => $this->type,
             'identite' => $identite,
-            'grille' => $grille,
+            'grille' => $this->grille,
             'observations' => $observations,
             'progression' => $this->progression,
             'rempli_par' => auth()->id(),
@@ -88,7 +124,7 @@ new class extends Component {
 
 <x-layouts.app title="Bulletin — {{ $nomEleve }}">
     @volt
-    <div class="pb-10">
+    <div class="pb-10 bg-gray-100 min-h-screen">
         @if (! $pages)
             <div class="max-w-2xl mx-auto rounded-2xl bg-white p-10 text-center shadow-sm border border-gray-100 mt-6">
                 <h1 class="text-xl font-semibold text-gray-900">Bulletin indisponible</h1>
@@ -106,24 +142,14 @@ new class extends Component {
             page: 0,
             total: {{ count($pages) }},
             identite: @js((object) $identite),
-            grille: @js((object) $grille),
             observations: @js((object) $observations),
             peut: @js($peutModifier),
-            progression: @js($progression),
-            cles: @js(\App\Bulletins\ModeleBulletin::clesVisages($type)),
             enEnvoi: false, sauvegarde: false, minuteur: null,
-            ordre: ['', 'SA', 'SPA', 'SNA'],
-            couleurs: { SA: '#1e3a8a', SPA: '#ca8a04', SNA: '#dc2626' },
-            faces: { '': '', SA: '☺', SPA: '😐', SNA: '☹' },
             suivant() { if (this.page < this.total - 1) { this.page++; this.haut(); } },
             precedent() { if (this.page > 0) { this.page--; this.haut(); } },
             haut() { window.scrollTo({ top: 0, behavior: 'instant' }); },
-            cycle(cle) { if (!this.peut) return; const i = this.ordre.indexOf(this.grille[cle] || ''); this.grille[cle] = this.ordre[(i + 1) % this.ordre.length]; this.recalc(); this.touche(); },
-            styleCase(cle) { const v = this.grille[cle] || ''; return v ? ('background:' + this.couleurs[v] + ';color:#fff;') : ''; },
-            face(cle) { return this.faces[this.grille[cle] || '']; },
-            recalc() { let n = 0; this.cles.forEach(c => { if (this.grille[c]) n++; }); this.progression = this.cles.length ? Math.round(n / this.cles.length * 100) : 0; },
             touche() { this.sauvegarde = false; if (this.peut) { clearTimeout(this.minuteur); this.minuteur = setTimeout(() => this.sauver(), 2500); } },
-            sauver() { if (!this.peut || this.enEnvoi) return; clearTimeout(this.minuteur); this.enEnvoi = true; $wire.enregistrer(this.identite, this.grille, this.observations).then(() => { this.enEnvoi = false; this.sauvegarde = true; setTimeout(() => this.sauvegarde = false, 2000); }).catch(() => { this.enEnvoi = false; }); },
+            sauver() { if (!this.peut || this.enEnvoi) return; clearTimeout(this.minuteur); this.enEnvoi = true; $wire.enregistrer(this.identite, this.observations).then(() => { this.enEnvoi = false; this.sauvegarde = true; setTimeout(() => this.sauvegarde = false, 2000); }).catch(() => { this.enEnvoi = false; }); },
         }">
 
             {{-- Barre d'action --}}
@@ -132,10 +158,6 @@ new class extends Component {
                 <div class="flex-1 min-w-[160px]">
                     <div class="font-bold text-gray-900 leading-tight text-sm">{{ $this->eleve->nomComplet() }}</div>
                     <div class="text-xs text-gray-500">{{ $classeNom }} · {{ \App\Bulletins\ModeleBulletin::libelleType($type) }}</div>
-                </div>
-                <div class="flex items-center gap-1.5">
-                    <div class="w-20 h-1.5 rounded-full bg-gray-200 overflow-hidden"><div class="h-full bg-emerald-500 transition-all" :style="`width:${progression}%`"></div></div>
-                    <span class="text-xs font-semibold text-gray-500" x-text="progression + '%'"></span>
                 </div>
                 @if ($peutModifier)
                     <button type="button" @click="sauver()" class="px-4 py-2 rounded-lg text-white text-sm font-semibold" :class="enEnvoi ? 'bg-emerald-400' : 'bg-emerald-600 hover:bg-emerald-700'" :disabled="enEnvoi">
@@ -152,12 +174,28 @@ new class extends Component {
                 <button type="button" @click="suivant()" :disabled="page===total-1" class="px-4 py-2 rounded-lg border border-gray-300 bg-white text-sm font-semibold disabled:opacity-40 hover:bg-gray-50">Suivant →</button>
             </div>
 
-            {{-- Les feuilles A4 : seule la page courante est dans le DOM (x-if), navigation instantanée --}}
+            {{-- La feuille A4 courante : image du PDF + champs superposés --}}
             <div class="px-2 sm:px-4 flex justify-center">
                 @foreach ($pages as $i => $page)
                     <template x-if="page === {{ $i }}">
                         <div class="feuille-a4">
-                            @include('components.bulletin.page', ['page' => $page, 'type' => $type, 'annee' => $annee])
+                            @if ($page['img'])
+                                <img src="/bulletins/{{ $page['img'] }}" alt="Page {{ $i + 1 }}" class="w-full block select-none" draggable="false">
+                                @foreach ($page['champs'] as $c)
+                                    @if ($c['t'] === 'fixe')
+                                        <div class="champ-fixe" style="left:{{ $c['x'] }}%;top:{{ $c['y'] }}%;width:{{ $c['w'] }}%;text-align:{{ $c['align'] }};font-size:calc({{ $c['taille'] }} * 1.55cqw);">{{ $valeurs[$c['cle']] ?? '' }}</div>
+                                    @else
+                                        <input type="text" @if($c['cible']==='identite') x-model="identite['{{ $c['cle'] }}']" @else x-model="observations['{{ $c['cle'] }}']" @endif @input="touche()" :disabled="!peut"
+                                            class="champ-saisie" style="left:{{ $c['x'] }}%;top:{{ $c['y'] }}%;width:{{ $c['w'] }}%;">
+                                    @endif
+                                @endforeach
+                            @else
+                                {{-- Page sans image (4e de couverture) : logo --}}
+                                <div class="flex flex-col items-center justify-center" style="min-height:1000px;">
+                                    <img src="/images/logo.png" alt="GSBM" class="w-40 h-40 object-contain" onerror="this.style.display='none'">
+                                    <div class="mt-4 text-center text-[#1e2a52]"><div class="font-extrabold text-xl">GROUPE SCOLAIRE BILINGUE</div><div class="font-extrabold text-lg">LA MAJESTUEUSE</div></div>
+                                </div>
+                            @endif
                         </div>
                     </template>
                 @endforeach
@@ -171,8 +209,10 @@ new class extends Component {
         </div>
 
         <style>
-            .feuille-a4 { width: 794px; max-width: 100%; min-height: 1123px; background: #fff; box-shadow: 0 1px 8px rgba(0,0,0,.12); border: 1px solid #e5e7eb; padding: 40px 44px; margin-bottom: 24px; }
-            @media (max-width: 834px) { .feuille-a4 { padding: 18px; min-height: 0; } }
+            .feuille-a4 { position: relative; width: 794px; max-width: 100%; background: #fff; box-shadow: 0 1px 10px rgba(0,0,0,.18); margin-bottom: 24px; container-type: inline-size; }
+            .champ-fixe { position: absolute; transform: translateY(-50%); font-weight: 600; color: #111; line-height: 1; overflow: hidden; white-space: nowrap; pointer-events: none; }
+            .champ-saisie { position: absolute; transform: translateY(-50%); height: 1.7em; background: rgba(255,255,100,.18); border: 0; border-bottom: 1px solid #2563eb; font-size: 1.45cqw; padding: 0 2px; color: #1d4ed8; }
+            .champ-saisie:disabled { background: transparent; border-bottom-color: transparent; color: #111; }
         </style>
         @endif
     </div>

@@ -146,6 +146,123 @@ class ModeleBulletin
         return $type === 'anglophone' ? self::pagesAnglophone() : self::pagesMaternelle();
     }
 
+    /** Nom officiel de l'école, tel qu'imprimé sur chaque livret. */
+    public static function ecole(string $type): string
+    {
+        return $type === 'anglophone'
+            ? '« LA MAJESTUEUSE » BILINGUAL NURSERY AND PRIMARY SCHOOL'
+            : 'GROUPE SCOLAIRE BILINGUE LA MAJESTUEUSE';
+    }
+
+    /**
+     * Les pages du livret en IMAGES (les vraies pages du PDF), avec par-dessus les
+     * champs : « fixe » = rempli automatiquement et figé (Name, School, Teacher,
+     * Class, Year…) ; « saisie » = à remplir (identité, observations…).
+     * Coordonnées en % de la page. img = chemin de l'image, ou null (page logo).
+     *
+     * @return array<int,array{img:?string,champs:array}>
+     */
+    public static function pagesImages(string $type): array
+    {
+        return $type === 'anglophone' ? self::imagesAnglophone() : self::imagesMaternelle();
+    }
+
+    private static function fx(string $cle, float $x, float $y, float $w, float $taille = 1.0, string $align = 'left'): array
+    {
+        return ['t' => 'fixe', 'cle' => $cle, 'x' => $x, 'y' => $y, 'w' => $w, 'taille' => $taille, 'align' => $align];
+    }
+
+    private static function sa(string $cible, string $cle, float $x, float $y, float $w, float $h = 0, int $lignes = 1): array
+    {
+        return ['t' => 'saisie', 'cible' => $cible, 'cle' => $cle, 'x' => $x, 'y' => $y, 'w' => $w, 'h' => $h, 'lignes' => $lignes];
+    }
+
+    private static function coverChamps(): array
+    {
+        return [
+            self::fx('nom', 42, 78.3, 50, 1.3),
+            self::fx('prenoms', 46, 84, 46, 1.3),
+            self::sa('identite', 'adresse_parent', 47, 89.5, 45),
+            self::fx('annee', 37, 71.4, 22, 1.0, 'center'),
+        ];
+    }
+
+    private static function identityChamps(): array
+    {
+        return [
+            self::fx('nom', 20, 33, 58),
+            self::fx('date_naissance_lieu', 22, 37.5, 60),
+            self::sa('identite', 'quartier', 14, 42, 64),
+            self::sa('identite', 'etat_sante', 20, 46.3, 58),
+            self::sa('identite', 'pere', 20, 55.8, 58),
+            self::sa('identite', 'mere', 20, 60.3, 58),
+            self::sa('identite', 'tuteur', 20, 64.8, 58),
+            self::sa('identite', 'telephone', 20, 69.3, 58),
+            self::sa('identite', 'directeur', 20, 78, 58),
+            self::sa('identite', 'tel_directeur', 20, 82.5, 58),
+        ];
+    }
+
+    /** En-tête de la grille maternelle anglophone (Shool / Year / Class / Teacher). */
+    private static function nurseryHeader(): array
+    {
+        return [
+            self::fx('ecole', 14, 10.6, 40),
+            self::fx('annee', 61, 10.6, 17),
+            self::fx('classe', 85, 10.6, 13),
+            self::fx('enseignant', 14, 13.4, 84),
+        ];
+    }
+
+    private static function primaryHeader(): array
+    {
+        return [
+            self::fx('annee', 55, 6.2, 24),
+            self::fx('enseignant', 17, 8.9, 70),
+        ];
+    }
+
+    private static function imagesAnglophone(): array
+    {
+        $pages = [];
+        for ($n = 1; $n <= 52; $n++) {
+            $champs = match (true) {
+                $n === 1 => self::coverChamps(),
+                $n === 2 => self::identityChamps(),
+                in_array($n, [5, 7, 9], true) => self::nurseryHeader(),
+                // 1re page de grille de chaque niveau du primaire (13,17,21,…,45).
+                $n >= 13 && $n <= 45 && (($n - 13) % 4) === 0 => self::primaryHeader(),
+                default => [],
+            };
+            $pages[] = ['img' => sprintf('ang/p-%02d.jpg', $n), 'champs' => $champs];
+        }
+
+        return $pages;
+    }
+
+    private static function imagesMaternelle(): array
+    {
+        $header = [
+            self::fx('ecole', 20, 7.3, 45),
+            self::fx('annee', 70, 7.3, 18),
+            self::fx('classe', 88, 7.3, 11),
+            self::fx('enseignant', 20, 9.6, 78),
+        ];
+        $pages = [];
+        for ($n = 1; $n <= 14; $n++) {
+            $champs = match (true) {
+                $n === 1 => self::coverChamps(),
+                $n === 2 => self::identityChamps(),
+                in_array($n, [5, 8], true) => $header, // 1re page de chaque grille
+                default => [],
+            };
+            $img = $n === 14 ? null : sprintf('fr/p-%02d.jpg', $n); // p-14 (photos) → page logo
+            $pages[] = ['img' => $img, 'champs' => $champs];
+        }
+
+        return $pages;
+    }
+
     private static function pagesAnglophone(): array
     {
         $p = [
