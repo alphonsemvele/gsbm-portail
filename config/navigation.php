@@ -19,6 +19,10 @@ return [
             ['titre' => 'Import Excel', 'lien' => '/admin/inscriptions/import', 'icone' => 'importer'],
         ]],
 
+        ['groupe' => 'Bulletins', 'liens' => [
+            ['titre' => 'Suivi des bulletins', 'lien' => '/admin/bulletins', 'icone' => 'notes'],
+        ]],
+
         ['groupe' => 'Scolarité', 'liens' => [
             ['titre' => 'libelles.specialite', 'lien' => '/admin/specialite', 'icone' => 'classe'],
             ['titre' => 'libelles.filiere', 'lien' => '/admin/filiere', 'icone' => 'niveaux'],
