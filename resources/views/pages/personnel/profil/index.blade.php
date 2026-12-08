@@ -10,7 +10,7 @@ new class extends Component {
 
     public function mount()
     {
-        $this->user = auth()->user()->load(['section']);
+        $this->user = auth()->user()->load(['section', 'specialite.filiere']);
     }
 };
 ?>
@@ -49,6 +49,8 @@ new class extends Component {
                             'WhatsApp' => $user->whatsapp,
                             'Entité' => $user->entite,
                             'Section' => $user->section->name ?? null,
+                            'Niveau' => $user->specialite->filiere->name ?? null,
+                            'Classe' => $user->specialite->name ?? null,
                             'Statut du compte' => $user->status,
                         ];
                     @endphp

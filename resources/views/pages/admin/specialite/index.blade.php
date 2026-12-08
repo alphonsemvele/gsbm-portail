@@ -39,10 +39,10 @@ new class extends Component {
     public function loadData()
     {
         try {
-            $this->specialites = Specialite::with(['filiere', 'filiere.cycle', 'responsable'])
+            $this->specialites = Specialite::with(['filiere', 'filiere.section', 'responsable'])
                 ->where('status', '!=', 'failed')
                 ->get();
-            $this->filieres = Filiere::with('cycle')->where('status', 'Success')->get();
+            $this->filieres = Filiere::with('section')->where('status', 'Success')->where('institution', 'GSBM')->get();
 
             // Le personnel vient du portail (voir User::personnelDeLInstitut).
             $this->responsables = User::personnelDeLInstitut()
@@ -73,7 +73,7 @@ new class extends Component {
     public function openEditModal($id)
     {
         try {
-            $this->specialiteElement = Specialite::with(['filiere', 'filiere.cycle', 'responsable'])->findOrFail($id);
+            $this->specialiteElement = Specialite::with(['filiere', 'filiere.section', 'responsable'])->findOrFail($id);
             $this->name = $this->specialiteElement->name ?? '';
             $this->filiere_id = $this->specialiteElement->filiere_id;
             $this->responsable_id = $this->specialiteElement->responsable_id;
@@ -316,7 +316,7 @@ new class extends Component {
                                 <tr class="bg-gray-100 rounded-lg">
                                     <th class="p-4 text-sm font-medium text-gray-600">Nom</th>
                                     <th class="p-4 text-sm font-medium text-gray-600">Niveau</th>
-                                    <th class="p-4 text-sm font-medium text-gray-600">Cycle</th>
+                                    <th class="p-4 text-sm font-medium text-gray-600">Section</th>
                                     <th class="p-4 text-sm font-medium text-gray-600">Responsable</th>
                                     <th class="p-4 text-sm font-medium text-gray-600">Prix</th>
                                     <th class="p-4 text-sm font-medium text-gray-600">Statut</th>
@@ -328,7 +328,7 @@ new class extends Component {
                                     <tr class="bg-gray-50 rounded-lg hover:bg-gray-100 transition duration-200">
                                         <td class="p-4">{{ $specialite->name ?? 'Non défini' }}</td>
                                         <td class="p-4">{{ $specialite->filiere->name ?? 'Non défini' }}</td>
-                                        <td class="p-4">{{ $specialite->filiere->cycle->name ?? 'N/A' }}</td>
+                                        <td class="p-4">{{ $specialite->filiere->section->name ?? '—' }}</td>
                                         <td class="p-4">{{ $specialite->responsable->name ?? 'Non assigné' }}</td>
                                         <td class="p-4">{{ number_format($specialite->price ?? 0, 0, ',', ' ') }} FCFA</td>
                                         <td class="p-4">

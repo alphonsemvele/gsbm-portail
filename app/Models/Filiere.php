@@ -13,7 +13,8 @@ class Filiere extends Model
         'status',
         'code',
         'description',
-        'departement_id'
+        'departement_id',
+        'section_id',
     ];
 
     protected $casts = [
@@ -30,6 +31,15 @@ class Filiere extends Model
     public function responsable()
     {
         return $this->belongsTo(User::class, 'responsable_id');
+    }
+
+    /**
+     * La section (Anglophone/Francophone) à laquelle ce niveau est rattaché.
+     * Un niveau = Nursery/Primary (Anglophone) ou Maternelle/Primaire (Francophone).
+     */
+    public function section()
+    {
+        return $this->belongsTo(Section::class, 'section_id');
     }
 
     public function specialites()

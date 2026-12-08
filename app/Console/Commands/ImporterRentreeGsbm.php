@@ -2,7 +2,6 @@
 
 namespace App\Console\Commands;
 
-use App\Models\Cycle;
 use App\Models\Departement;
 use App\Models\Eleve;
 use App\Models\Filiere;
@@ -27,10 +26,20 @@ class ImporterRentreeGsbm extends Command
 
     protected $description = 'Crée les classes, enseignants et élèves GSBM à partir des documents';
 
-    /** Les classes de chaque section, dans l'ordre de scolarité. */
-    private const CLASSES = [
-        'Anglophone' => ['PRE NURSERY', 'NURSERY 1', 'NURSERY 2', 'CLASS 1', 'CLASS 2', 'CLASS 3', 'CLASS 4', 'CLASS 5', 'CLASS 6'],
-        'Francophone' => ['PETITE SECTION', 'MOYENNE SECTION', 'GRANDE SECTION', 'SIL', 'CP', 'CE1', 'CE2', 'CM1', 'CM2'],
+    /**
+     * L'école en trois étages : section → niveau → classes, dans l'ordre de
+     * scolarité. Deux sections (Anglophone/Francophone), chacune avec deux
+     * niveaux. Il n'y a pas de « cycle » au GSBM.
+     */
+    private const STRUCTURE = [
+        'Anglophone' => [
+            'Nursery' => ['PRE NURSERY', 'NURSERY 1', 'NURSERY 2'],
+            'Primary' => ['CLASS 1', 'CLASS 2', 'CLASS 3', 'CLASS 4', 'CLASS 5', 'CLASS 6'],
+        ],
+        'Francophone' => [
+            'Maternelle' => ['PETITE SECTION', 'MOYENNE SECTION', 'GRANDE SECTION'],
+            'Primaire' => ['SIL', 'CP', 'CE1', 'CE2', 'CM1', 'CM2'],
+        ],
     ];
 
     /** Le bulletin qui va avec une classe : anglophone, ou maternelle francophone. */
@@ -67,48 +76,54 @@ class ImporterRentreeGsbm extends Command
                 $this->viderScolarite();
             }
 
-            $cycle = Cycle::firstOrCreate(['name' => 'GSBM', 'institution' => 'GSBM'], ['status' => 'Success']);
-            $departement = Departement::firstOrCreate(['nom' => 'GSBM'], ['code' => 'GSBM', 'status' => 'Success', 'cycle_id' => $cycle->id]);
+            // Pas de cycle au GSBM : le département reste (contrainte IUM) mais
+            // sans cycle.
+            $departement = Departement::firstOrCreate(['nom' => 'GSBM'], ['code' => 'GSBM', 'status' => 'Success']);
 
             $classes = [];
-            foreach (self::CLASSES as $section => $noms) {
-                Section::firstOrCreate(['code' => Str::slug($section)], [
+            foreach (self::STRUCTURE as $section => $niveaux) {
+                $sectionModel = Section::firstOrCreate(['code' => Str::slug($section)], [
                     'name' => $section, 'abbreviation' => $section === 'Anglophone' ? 'ANG' : 'FRA', 'status' => 'Success',
                 ]);
 
-                // « institution » n'est pas remplissable sur le modèle : on la
-                // force. On retrouve la filière par (nom, cycle) pour ne pas en
-                // créer une à chaque passage.
-                $filiere = Filiere::firstOrNew(['name' => $section, 'cycle_id' => $cycle->id]);
-                $filiere->forceFill([
-                    'institution' => 'GSBM', 'departement_id' => $departement->id,
-                    'status' => 'Success', 'code' => Str::upper(Str::substr($section, 0, 3)),
-                ])->save();
+                foreach ($niveaux as $niveau => $noms) {
+                    // Le niveau est une « filière » (Nursery/Primary,
+                    // Maternelle/Primaire), rattachée à sa section. « institution »
+                    // n'est pas remplissable : on la force. On retrouve le niveau
+                    // par (nom, institution) pour ne pas le recréer à chaque passage.
+                    $filiere = Filiere::firstOrNew(['name' => $niveau, 'institution' => 'GSBM']);
+                    $filiere->forceFill([
+                        'institution' => 'GSBM', 'departement_id' => $departement->id,
+                        'section_id' => $sectionModel->id, 'cycle_id' => null,
+                        'status' => 'Success', 'code' => Str::upper(Str::substr($niveau, 0, 3)),
+                    ])->save();
 
-                foreach ($noms as $nom) {
-                    $titulaire = $this->enseignant(self::TITULAIRES[$nom] ?? null);
+                    foreach ($noms as $nom) {
+                        $titulaire = $this->enseignant(self::TITULAIRES[$nom] ?? null);
 
-                    $specialite = Specialite::firstOrCreate(
-                        ['name' => $nom, 'filiere_id' => $filiere->id],
-                        ['cycle_id' => $cycle->id, 'price' => 0, 'status' => 'Success']
-                    );
-                    // Le titulaire est le responsable de la classe, et sa classe
-                    // devient « sa » classe (specialite_id) : l'interface enseignant
-                    // montre alors ses élèves. L'admin peut tout modifier ensuite.
-                    if ($titulaire) {
-                        $specialite->update(['responsable_id' => $titulaire->id]);
-                        $maj = ['specialite_id' => $specialite->id, 'filiere_id' => $filiere->id];
-                        if ($sectionModel = Section::where('name', $section)->first()) {
-                            $maj['section_id'] = $sectionModel->id;
+                        $specialite = Specialite::firstOrCreate(
+                            ['name' => $nom, 'filiere_id' => $filiere->id],
+                            ['cycle_id' => null, 'price' => 0, 'status' => 'Success']
+                        );
+                        // Le titulaire est le responsable de la classe, et sa classe
+                        // devient « sa » classe (specialite_id) : l'interface enseignant
+                        // montre alors ses élèves. L'admin peut tout modifier ensuite.
+                        if ($titulaire) {
+                            $specialite->update(['responsable_id' => $titulaire->id]);
+                            $maj = [
+                                'specialite_id' => $specialite->id,
+                                'filiere_id' => $filiere->id,
+                                'section_id' => $sectionModel->id,
+                            ];
+                            if (in_array($titulaire->role, ['student', 'etudiant', null], true)) {
+                                $maj['role'] = 'enseignant';
+                            }
+                            $titulaire->forceFill($maj)->save();
                         }
-                        if (in_array($titulaire->role, ['student', 'etudiant', null], true)) {
-                            $maj['role'] = 'enseignant';
-                        }
-                        $titulaire->forceFill($maj)->save();
+                        $classes[$section.'|'.$nom] = $specialite->id;
+                        $this->line(sprintf('  %-12s %-16s %s', $niveau, $nom,
+                            $titulaire ? '→ '.trim($titulaire->name.' '.$titulaire->lastname) : '(titulaire introuvable : '.(self::TITULAIRES[$nom] ?? '—').')'));
                     }
-                    $classes[$section.'|'.$nom] = $specialite->id;
-                    $this->line(sprintf('  classe %-16s %s %s', $nom, $section,
-                        $titulaire ? '→ '.trim($titulaire->name.' '.$titulaire->lastname) : '(titulaire introuvable : '.(self::TITULAIRES[$nom] ?? '—').')'));
                 }
             }
 

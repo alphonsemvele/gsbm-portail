@@ -79,8 +79,8 @@ new class extends Component {
     public function mount()
     {
         $this->cycles     = Cycle::all();
-        $this->filieres   = Filiere::all();
-        $this->specialites = Specialite::all();
+        $this->filieres   = Filiere::where('institution', 'GSBM')->get();
+        $this->specialites = Specialite::whereHas('filiere', fn($q) => $q->where('institution', 'GSBM'))->get();
         $this->chargerUsers();
     }
 
@@ -324,7 +324,7 @@ new class extends Component {
 
     public function getSectionLabel($section_id): string
     {
-        return match((string)$section_id) { '1' => 'ISM', '2' => 'IFPM', default => 'N/A' };
+        return $section_id ? (\App\Models\Section::find($section_id)?->name ?? '—') : '—';
     }
 
 };
@@ -418,6 +418,7 @@ new class extends Component {
                         <th class="px-4 py-4">Rôle</th>
                         <th class="px-4 py-4">Poste</th>
                         <th class="px-4 py-4">Section</th>
+                        <th class="px-4 py-4">Niveau</th>
                         <th class="px-4 py-4">Classe</th>
                         <th class="px-4 py-4 text-center">Statut</th>
                         <th class="px-4 py-4 text-center">Connexion</th>
@@ -444,6 +445,7 @@ new class extends Component {
                             </td>
                             <td class="px-4 py-3 text-xs text-gray-500">{{ $this->getPosteLabel($user->poste) }}</td>
                             <td class="px-4 py-3 text-xs text-gray-500">{{ $this->getSectionLabel($user->section_id) }}</td>
+                            <td class="px-4 py-3 text-xs text-gray-500">{{ $user->filiere->name ?? '—' }}</td>
                             <td class="px-4 py-3 text-xs">
                                 @if ($user->specialite)
                                     <span class="font-semibold px-2 py-1 rounded-lg" style="background:#eef2ff;color:#4338ca;">{{ $user->specialite->name }}</span>
@@ -559,16 +561,7 @@ new class extends Component {
                         @error('role')<p class="text-red-500 text-xs mt-1">{{ $message }}</p>@enderror
                     </div>
                     <div>
-                        <label class="block text-xs font-bold text-gray-600 uppercase tracking-wide mb-2">Cycle</label>
-                        <select wire:model="cycle_id" class="w-full text-sm border border-gray-300 rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-indigo-400 bg-white">
-                            <option value="">— Aucun —</option>
-                            @foreach ($cycles as $cycle)
-                                <option value="{{ $cycle->id }}">{{ $cycle->name }}</option>
-                            @endforeach
-                        </select>
-                    </div>
-                    <div>
-                        <label class="block text-xs font-bold text-gray-600 uppercase tracking-wide mb-2">Filière</label>
+                        <label class="block text-xs font-bold text-gray-600 uppercase tracking-wide mb-2">Niveau</label>
                         <select wire:model="filiere_id" class="w-full text-sm border border-gray-300 rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-indigo-400 bg-white">
                             <option value="">— Aucune —</option>
                             @foreach ($filieres as $filiere)
@@ -578,7 +571,7 @@ new class extends Component {
                         @error('filiere_id')<p class="text-red-500 text-xs mt-1">{{ $message }}</p>@enderror
                     </div>
                     <div>
-                        <label class="block text-xs font-bold text-gray-600 uppercase tracking-wide mb-2">Spécialité</label>
+                        <label class="block text-xs font-bold text-gray-600 uppercase tracking-wide mb-2">Classe</label>
                         <select wire:model="specialite_id" class="w-full text-sm border border-gray-300 rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-indigo-400 bg-white">
                             <option value="">— Aucune —</option>
                             @foreach ($specialites as $sp)
@@ -635,16 +628,7 @@ new class extends Component {
                         @error('role')<p class="text-red-500 text-xs mt-1">{{ $message }}</p>@enderror
                     </div>
                     <div>
-                        <label class="block text-xs font-bold text-gray-600 uppercase tracking-wide mb-2">Cycle</label>
-                        <select wire:model="cycle_id" class="w-full text-sm border border-gray-300 rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-indigo-400 bg-white">
-                            <option value="">— Aucun —</option>
-                            @foreach ($cycles as $cycle)
-                                <option value="{{ $cycle->id }}">{{ $cycle->name }}</option>
-                            @endforeach
-                        </select>
-                    </div>
-                    <div>
-                        <label class="block text-xs font-bold text-gray-600 uppercase tracking-wide mb-2">Filière</label>
+                        <label class="block text-xs font-bold text-gray-600 uppercase tracking-wide mb-2">Niveau</label>
                         <select wire:model="filiere_id" class="w-full text-sm border border-gray-300 rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-indigo-400 bg-white">
                             <option value="">— Aucune —</option>
                             @foreach ($filieres as $filiere)
@@ -654,7 +638,7 @@ new class extends Component {
                         @error('filiere_id')<p class="text-red-500 text-xs mt-1">{{ $message }}</p>@enderror
                     </div>
                     <div>
-                        <label class="block text-xs font-bold text-gray-600 uppercase tracking-wide mb-2">Spécialité</label>
+                        <label class="block text-xs font-bold text-gray-600 uppercase tracking-wide mb-2">Classe</label>
                         <select wire:model="specialite_id" class="w-full text-sm border border-gray-300 rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-indigo-400 bg-white">
                             <option value="">— Aucune —</option>
                             @foreach ($specialites as $sp)
@@ -690,9 +674,8 @@ new class extends Component {
                             ['Poste',      $this->getPosteLabel($userElement->poste)],
                             ['Section',    $this->getSectionLabel($userElement->section_id)],
                             ['Rôle',       $this->getRoleLabel($userElement->role ?? '')],
-                            ['Cycle',      $userElement->cycle->name ?? '—'],
-                            ['Filière',    $userElement->filiere->name ?? '—'],
-                            ['Spécialité', $userElement->specialite->name ?? '—'],
+                            ['Niveau',     $userElement->filiere->name ?? '—'],
+                            ['Classe',     $userElement->specialite->name ?? '—'],
                             ['Email',      $userElement->email ?? 'N/A'],
                             ['Téléphone',  $userElement->contact ?? 'N/A'],
                         ] as [$k, $v])

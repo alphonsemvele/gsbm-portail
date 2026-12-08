@@ -10,77 +10,71 @@ use Illuminate\Support\Facades\DB;
 /**
  * Attribue à chaque élève GSBM son matricule dans le format adopté :
  *
- *     <LETTRE><ANNÉE>/<N°>   ex. N2026/25, M2026/15, P2026/52
+ *     LM-GSBM-<AA><NNNNN>   ex. LM-GSBM-2600001, LM-GSBM-2600002…
  *
- * La lettre dit le niveau — N : maternelle anglophone (PRE NURSERY, NURSERY 1/2),
- * M : maternelle francophone (PETITE/MOYENNE/GRANDE SECTION), P : primaire (CLASS
- * 1–6 anglophones et SIL/CP/CE1/CE2/CM1/CM2 francophones). L'année est celle de la
- * rentrée. Le numéro se suit par lettre, toutes classes confondues.
+ * LM = La Majestueuse, GSBM = le groupe scolaire, AA = l'année (2026 → « 26 »),
+ * NNNNN = un numéro à cinq chiffres. Une seule suite pour toute l'école, toutes
+ * sections, niveaux et classes confondus.
  *
- * Les matricules déjà posés sont conservés tels quels ; seuls les élèves qui n'en
- * ont pas en reçoivent un, à la suite du plus grand numéro déjà pris pour leur
- * lettre. La commande est donc rejouable sans rien bousculer.
+ * Les matricules déjà au format sont conservés tels quels ; les autres (ancien
+ * format, ou absents) sont (ré)attribués à la suite du plus grand numéro déjà
+ * pris. Rejouable sans rien bousculer une fois tout le monde au format.
  */
 class AttribuerMatriculesGsbm extends Command
 {
     protected $signature = 'gsbm:matricules {--annee=2026-2027} {--dry-run}';
 
-    protected $description = 'Attribue les matricules des élèves GSBM au format <N|M|P><année>/<n°>';
-
-    /** Maternelle anglophone → N, maternelle francophone → M, le reste → P. */
-    private const NURSERY = ['PRE NURSERY', 'NURSERY 1', 'NURSERY 2'];
-
-    private const MATERNELLE_FRANCO = ['PETITE SECTION', 'MOYENNE SECTION', 'GRANDE SECTION'];
+    protected $description = 'Attribue les matricules des élèves GSBM au format LM-GSBM-<AA><NNNNN>';
 
     public function handle(): int
     {
         $annee = (string) $this->option('annee');
-        $an = substr($annee, 0, 4);
-        $sec = $this->option('dry-run');
+        $aa = substr($annee, 2, 2);           // 2026-2027 → « 26 »
+        $prefixe = 'LM-GSBM-'.$aa;
+        $sec = (bool) $this->option('dry-run');
+        $motif = '#^'.preg_quote($prefixe, '#').'(\d{5})$#';
 
         $inscriptions = Inscription::query()
-            ->with(['eleve', 'classe.filiere'])
+            ->with(['eleve', 'classe.filiere.section'])
             ->where('annee_scolaire', $annee)
             ->whereHas('classe.filiere', fn ($q) => $q->where('institution', 'GSBM'))
             ->get()
-            // Un même élève peut avoir plusieurs lignes : on garde une par élève.
+            // Un même élève peut avoir plusieurs lignes : une par élève.
             ->unique(fn ($i) => $i->eleve_id)
             ->filter(fn ($i) => $i->eleve && $i->classe)
-            // Ordre stable : section, classe, nom — pour une numérotation reproductible.
+            // Ordre stable : section, niveau, classe, nom — numérotation reproductible.
             ->sortBy(fn ($i) => [
+                optional(optional($i->classe->filiere)->section)->name ?? '',
                 $i->classe->filiere->name ?? '',
                 $i->classe->name ?? '',
                 trim(($i->eleve->nom ?? '').' '.($i->eleve->prenoms ?? '')),
             ])
             ->values();
 
-        // Plus grand numéro déjà pris pour chaque lettre, sur tous les élèves.
-        $compteur = ['N' => 0, 'M' => 0, 'P' => 0];
+        // Plus grand numéro déjà pris au format, sur tous les élèves.
+        $max = 0;
         foreach (Eleve::whereNotNull('matricule')->pluck('matricule') as $m) {
-            if (preg_match('#^([NMP])'.preg_quote($an, '#').'/(\d+)$#', (string) $m, $x)) {
-                $compteur[$x[1]] = max($compteur[$x[1]], (int) $x[2]);
+            if (preg_match($motif, (string) $m, $x)) {
+                $max = max($max, (int) $x[1]);
             }
         }
 
         $poses = 0;
         $garde = 0;
-        $parLettre = ['N' => 0, 'M' => 0, 'P' => 0];
 
-        DB::transaction(function () use ($inscriptions, $an, &$compteur, &$poses, &$garde, &$parLettre, $sec) {
+        DB::transaction(function () use ($inscriptions, $prefixe, $motif, &$max, &$poses, &$garde, $sec) {
             foreach ($inscriptions as $i) {
                 $eleve = $i->eleve;
-                if (trim((string) $eleve->matricule) !== '') {
+                if (preg_match($motif, trim((string) $eleve->matricule))) {
                     $garde++;
 
                     continue;
                 }
 
-                $lettre = $this->lettre((string) $i->classe->name);
-                $compteur[$lettre]++;
-                $parLettre[$lettre]++;
-                $matricule = $lettre.$an.'/'.$compteur[$lettre];
+                $max++;
+                $matricule = $prefixe.str_pad((string) $max, 5, '0', STR_PAD_LEFT);
 
-                $this->line(sprintf('  %-14s %-16s → %s',
+                $this->line(sprintf('  %-14s %-24s → %s',
                     $i->classe->name,
                     trim(($eleve->nom ?? '').' '.($eleve->prenoms ?? '')),
                     $matricule));
@@ -93,22 +87,9 @@ class AttribuerMatriculesGsbm extends Command
         });
 
         $this->newLine();
-        $this->info(sprintf('%s%d matricule(s) posé(s) — N:%d M:%d P:%d — %d conservé(s).',
-            $sec ? '[dry-run] ' : '', $poses, $parLettre['N'], $parLettre['M'], $parLettre['P'], $garde));
+        $this->info(sprintf('%s%d matricule(s) posé(s), %d déjà au format conservé(s).',
+            $sec ? '[dry-run] ' : '', $poses, $garde));
 
         return self::SUCCESS;
-    }
-
-    private function lettre(string $classe): string
-    {
-        $c = mb_strtoupper(trim($classe));
-        if (in_array($c, self::NURSERY, true)) {
-            return 'N';
-        }
-        if (in_array($c, self::MATERNELLE_FRANCO, true)) {
-            return 'M';
-        }
-
-        return 'P';
     }
 }

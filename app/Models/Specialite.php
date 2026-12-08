@@ -41,13 +41,11 @@ class Specialite extends Model
             }
             $maj = ['specialite_id' => $classe->id, 'filiere_id' => $classe->filiere_id];
             // La section (Anglophone/Francophone) de l'enseignant découle de sa
-            // classe : la filière porte ce nom, la Section de même nom le reçoit.
+            // classe : la classe appartient à un niveau (filière), lui-même
+            // rattaché à une section.
             $filiere = $classe->filiere()->first();
-            if ($filiere) {
-                $section = Section::where('name', $filiere->name)->first();
-                if ($section) {
-                    $maj['section_id'] = $section->id;
-                }
+            if ($filiere && $filiere->section_id) {
+                $maj['section_id'] = $filiere->section_id;
             }
             if (in_array($enseignant->role, ['student', 'etudiant', 'personnel', null], true)) {
                 $maj['role'] = 'enseignant';
