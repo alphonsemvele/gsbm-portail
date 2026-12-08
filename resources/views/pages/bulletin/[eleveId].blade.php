@@ -89,7 +89,9 @@ new class extends Component {
 };
 ?>
 
-<x-layouts.app title="Bulletin — {{ $this->eleve->nomComplet() }}">
+@php($nomEleve = \App\Models\Eleve::find($eleveId)?->nomComplet() ?? 'Élève')
+
+<x-layouts.app title="Bulletin — {{ $nomEleve }}">
     @volt
     <div class="max-w-5xl mx-auto px-3 sm:px-6 pb-16">
 
