@@ -105,7 +105,7 @@ new class extends Component {
                     @if ($type === 'primaire_franco')
                         Le bulletin du <strong>primaire francophone</strong> sera disponible prochainement.
                     @else
-                        Aucune classe/section reconnue pour {{ $nomEleve }} en {{ $annee }}.
+                        Aucune classe/section reconnue pour {{ $this->eleve->nomComplet() }} en {{ $annee }}.
                     @endif
                 </p>
                 <a href="{{ $this->retour() }}" class="inline-block mt-6 px-5 py-2.5 rounded-xl bg-gray-900 text-white text-sm font-semibold">Retour</a>
@@ -136,7 +136,7 @@ new class extends Component {
             <div class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-gray-200 px-3 sm:px-5 py-2.5 flex flex-wrap items-center gap-3 shadow-sm">
                 <a href="{{ $this->retour() }}" class="text-gray-500 hover:text-gray-800 text-sm">← Retour</a>
                 <div class="flex-1 min-w-[160px]">
-                    <div class="font-bold text-gray-900 leading-tight text-sm">{{ $nomEleve }}</div>
+                    <div class="font-bold text-gray-900 leading-tight text-sm">{{ $this->eleve->nomComplet() }}</div>
                     <div class="text-xs text-gray-500">{{ $classeNom }} · {{ \App\Bulletins\ModeleBulletin::libelleType($type) }}</div>
                 </div>
                 <div class="flex items-center gap-1.5">
