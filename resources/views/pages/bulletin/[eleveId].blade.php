@@ -163,9 +163,9 @@ new class extends Component {
                     <template x-if="page === {{ $i }}">
                         <div class="feuille-a4">
                             @if (isset($page['img']))
-                                <img src="/bulletins/{{ $page['img'] }}" alt="Page {{ $i + 1 }}" class="w-full block select-none" draggable="false">
+                                <img src="/bulletins/{{ $page['img'] }}" alt="Page {{ $i + 1 }}" class="w-full h-full object-contain block select-none" draggable="false">
                             @else
-                                <div class="p-5 sm:p-8">
+                                <div class="feuille-contenu">
                                     @include('components.bulletin.page', ['page' => $page, 'type' => $type, 'annee' => $annee, 'valeurs' => $valeurs])
                                 </div>
                             @endif
@@ -182,7 +182,9 @@ new class extends Component {
         </div>
 
         <style>
-            .feuille-a4 { position: relative; width: 794px; max-width: 100%; background: #fff; box-shadow: 0 1px 10px rgba(0,0,0,.18); margin-bottom: 24px; }
+            .feuille-a4 { position: relative; width: 794px; max-width: 100%; aspect-ratio: 210 / 297; background: #fff; box-shadow: 0 1px 10px rgba(0,0,0,.18); margin-bottom: 24px; overflow: hidden; }
+            .feuille-contenu { height: 100%; overflow-y: auto; padding: 26px 30px; }
+            @media (max-width: 834px) { .feuille-contenu { padding: 14px 12px; } }
         </style>
         @endif
     </div>
