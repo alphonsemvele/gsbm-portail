@@ -16,14 +16,25 @@
         'SPA' => sprintf($base, '<path d="M6.5 13 H13.5"/>'),
         'SNA' => sprintf($base, '<path d="M6 14.5 Q10 10.5 14 14.5"/>'),
     ];
+    // En-tête dans la langue du bulletin : anglais pour la nursery (anglophone), sinon français.
+    $en = $jeu === 'nursery';
+    $t = [
+        'ecole' => $en ? 'School' : 'École', 'annee' => $en ? 'Year' : 'Année',
+        'classe' => $en ? 'Class' : 'Classe', 'ens' => $en ? 'Teacher' : 'Enseignant',
+        'comp' => $en ? 'COMPETENCES' : 'COMPÉTENCES', 'terme' => $en ? 'TERM' : 'TERME',
+        'mois' => $en ? 'Months' : 'Mois', 'appr' => $en ? 'Appreciation Evaluation' : "Évaluation de l'appréciation",
+    ];
+    $trimLabels = $en
+        ? ['PREMIER' => 'FIRST', 'DEUXIÈME' => 'SECOND', 'TROISIÈME' => 'THIRD']
+        : ['PREMIER' => 'PREMIER', 'DEUXIÈME' => 'DEUXIÈME', 'TROISIÈME' => 'TROISIÈME'];
 @endphp
 
 @if ($avecEntete)
     <div class="flex flex-wrap gap-x-5 gap-y-0.5 mb-1" style="font-size:9px;">
-        <div>École : <span class="font-semibold">{{ $valeurs['ecole'] ?? '' }}</span></div>
-        <div>Année : <span class="font-semibold">{{ $valeurs['annee'] ?? '' }}</span></div>
-        <div>Classe : <span class="font-semibold">{{ $valeurs['classe'] ?? '' }}</span></div>
-        <div>Enseignant : <span class="font-semibold">{{ $valeurs['enseignant'] ?? '' }}</span></div>
+        <div>{{ $t['ecole'] }} : <span class="font-semibold">{{ $valeurs['ecole'] ?? '' }}</span></div>
+        <div>{{ $t['annee'] }} : <span class="font-semibold">{{ $valeurs['annee'] ?? '' }}</span></div>
+        <div>{{ $t['classe'] }} : <span class="font-semibold">{{ $valeurs['classe'] ?? '' }}</span></div>
+        <div>{{ $t['ens'] }} : <span class="font-semibold">{{ $valeurs['enseignant'] ?? '' }}</span></div>
     </div>
 @endif
 
@@ -35,11 +46,12 @@
     @if ($avecEntete)
     <thead>
         <tr>
-            <th rowspan="2" class="lbl" style="text-align:left;vertical-align:bottom;">COMPÉTENCES</th>
-            <th rowspan="2" class="lbl">TERME</th>
-            @foreach ($trimestres as $nom => $mois)<th colspan="{{ $colspans[$nom] }}" class="lbl" style="text-align:center;">{{ $nom }}</th>@endforeach
+            <th rowspan="2" class="lbl" style="text-align:left;vertical-align:bottom;">{{ $t['comp'] }}</th>
+            <th class="lbl" style="text-align:center;">{{ $t['terme'] }}</th>
+            @foreach ($trimestres as $nom => $mois)<th colspan="{{ $colspans[$nom] }}" class="lbl" style="text-align:center;">{{ $trimLabels[$nom] }}</th>@endforeach
         </tr>
         <tr>
+            <th class="lbl" style="text-align:center;">{{ $t['mois'] }}</th>
             @foreach ($trimestres as $mois)@foreach ($mois as $m)<th class="lbl" style="text-align:center;">{{ $m }}</th>@endforeach @endforeach
         </tr>
     </thead>
@@ -47,7 +59,7 @@
     <tbody>
         @if ($avecEntete)
         <tr>
-            <td colspan="2" class="lbl" style="font-style:italic;color:#555;">Évaluation de l'appréciation</td>
+            <td colspan="2" class="lbl" style="font-style:italic;color:#555;">{{ $t['appr'] }}</td>
             @foreach (range(1,8) as $m)
                 @php($k = "$pref.appreciation.$m")
                 <td class="cel"><div class="vwrap">@foreach ($svg as $code => $markup)<span class="vis" @click="set('{{ $k }}','{{ $code }}')" :class="grille['{{ $k }}']==='{{ $code }}' ? 'on-{{ $code }}' : ''">{!! $markup !!}</span>@endforeach</div></td>
