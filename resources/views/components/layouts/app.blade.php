@@ -275,9 +275,8 @@
     <main>{{ $slot }}</main>
 @endif
 
-    @livewireScripts
+    @livewireScripts {{-- fournit déjà Alpine (avec $wire) : ne pas charger Alpine une 2e fois --}}
     <script src="https://cdn.jsdelivr.net/npm/flowbite@3.1.2/dist/flowbite.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js" defer></script>
 
 @if ($avecNavigation)
     <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" defer></script>
