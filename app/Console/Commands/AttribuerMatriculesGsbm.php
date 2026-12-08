@@ -39,17 +39,17 @@ class AttribuerMatriculesGsbm extends Command
         $sec = $this->option('dry-run');
 
         $inscriptions = Inscription::query()
-            ->with(['eleve', 'specialite.filiere'])
+            ->with(['eleve', 'classe.filiere'])
             ->where('annee_scolaire', $annee)
-            ->whereHas('specialite.filiere', fn ($q) => $q->where('institution', 'GSBM'))
+            ->whereHas('classe.filiere', fn ($q) => $q->where('institution', 'GSBM'))
             ->get()
             // Un même élève peut avoir plusieurs lignes : on garde une par élève.
             ->unique(fn ($i) => $i->eleve_id)
-            ->filter(fn ($i) => $i->eleve && $i->specialite)
+            ->filter(fn ($i) => $i->eleve && $i->classe)
             // Ordre stable : section, classe, nom — pour une numérotation reproductible.
             ->sortBy(fn ($i) => [
-                $i->specialite->filiere->name ?? '',
-                $i->specialite->name ?? '',
+                $i->classe->filiere->name ?? '',
+                $i->classe->name ?? '',
                 trim(($i->eleve->nom ?? '').' '.($i->eleve->prenoms ?? '')),
             ])
             ->values();
@@ -75,13 +75,13 @@ class AttribuerMatriculesGsbm extends Command
                     continue;
                 }
 
-                $lettre = $this->lettre((string) $i->specialite->name);
+                $lettre = $this->lettre((string) $i->classe->name);
                 $compteur[$lettre]++;
                 $parLettre[$lettre]++;
                 $matricule = $lettre.$an.'/'.$compteur[$lettre];
 
                 $this->line(sprintf('  %-14s %-16s → %s',
-                    $i->specialite->name,
+                    $i->classe->name,
                     trim(($eleve->nom ?? '').' '.($eleve->prenoms ?? '')),
                     $matricule));
 
