@@ -10,6 +10,43 @@ class Specialite extends Model
 {
     public $timestamps = true;
 
+    /**
+     * Désigner le responsable d'une classe, c'est lui attribuer cette classe :
+     * son compte pointe vers elle (specialite_id), ce qui lui ouvre l'interface
+     * « Ma classe ». Changer de responsable détache l'ancien. Vaut pour l'écran
+     * d'administration comme pour l'import — un seul endroit, pas d'oubli.
+     */
+    protected static function booted(): void
+    {
+        static::updating(function (self $classe): void {
+            if ($classe->isDirty('responsable_id')) {
+                $ancien = $classe->getOriginal('responsable_id');
+                if ($ancien && (int) $ancien !== (int) $classe->responsable_id) {
+                    User::where('id', $ancien)->where('specialite_id', $classe->id)
+                        ->update(['specialite_id' => null, 'filiere_id' => null]);
+                }
+            }
+        });
+
+        static::saved(function (self $classe): void {
+            if (! $classe->responsable_id) {
+                return;
+            }
+            if (! $classe->wasRecentlyCreated && ! $classe->wasChanged('responsable_id')) {
+                return;
+            }
+            $enseignant = User::find($classe->responsable_id);
+            if (! $enseignant) {
+                return;
+            }
+            $maj = ['specialite_id' => $classe->id, 'filiere_id' => $classe->filiere_id];
+            if (in_array($enseignant->role, ['student', 'etudiant', 'personnel', null], true)) {
+                $maj['role'] = 'enseignant';
+            }
+            $enseignant->forceFill($maj)->save();
+        });
+    }
+
     protected $fillable = [
         'name',
         'filiere_id',

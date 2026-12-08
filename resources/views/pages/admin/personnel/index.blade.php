@@ -418,6 +418,7 @@ new class extends Component {
                         <th class="px-4 py-4">Rôle</th>
                         <th class="px-4 py-4">Poste</th>
                         <th class="px-4 py-4">Section</th>
+                        <th class="px-4 py-4">Classe</th>
                         <th class="px-4 py-4 text-center">Statut</th>
                         <th class="px-4 py-4 text-center">Connexion</th>
                         <th class="px-4 py-4 text-center">Actions</th>
@@ -443,6 +444,13 @@ new class extends Component {
                             </td>
                             <td class="px-4 py-3 text-xs text-gray-500">{{ $this->getPosteLabel($user->poste) }}</td>
                             <td class="px-4 py-3 text-xs text-gray-500">{{ $this->getSectionLabel($user->section_id) }}</td>
+                            <td class="px-4 py-3 text-xs">
+                                @if ($user->specialite)
+                                    <span class="font-semibold px-2 py-1 rounded-lg" style="background:#eef2ff;color:#4338ca;">{{ $user->specialite->name }}</span>
+                                @else
+                                    <span class="text-gray-400">—</span>
+                                @endif
+                            </td>
                             <td class="px-4 py-3 text-center">
                                 @if ($user->status === 'Success')
                                     <span class="inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-1 rounded-full" style="background:#dcfce7;color:#15803d;">
