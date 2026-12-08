@@ -17,9 +17,11 @@ return new class extends Migration
             return;
         }
 
+        // Pas de contrainte FK au niveau base : le type de sections.id diffère
+        // (schéma hérité d'IUM) et MariaDB refuse la clé étrangère (errno 150).
+        // Le lien est porté par la relation Eloquent Filiere::section(), suffisante.
         Schema::table('filieres', function (Blueprint $table) {
             $table->unsignedBigInteger('section_id')->nullable()->after('departement_id');
-            $table->foreign('section_id')->references('id')->on('sections')->nullOnDelete();
         });
     }
 
@@ -30,7 +32,6 @@ return new class extends Migration
         }
 
         Schema::table('filieres', function (Blueprint $table) {
-            $table->dropForeign(['section_id']);
             $table->dropColumn('section_id');
         });
     }
