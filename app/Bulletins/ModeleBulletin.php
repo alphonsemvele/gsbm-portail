@@ -132,7 +132,7 @@ class ModeleBulletin
 
     public static function existe(string $type): bool
     {
-        return in_array($type, ['anglophone', 'maternelle'], true);
+        return in_array($type, ['anglophone', 'maternelle', 'primaire_franco'], true);
     }
 
     /**
@@ -154,7 +154,26 @@ class ModeleBulletin
      */
     public static function pagesHybride(string $type): array
     {
-        return $type === 'anglophone' ? self::hybrideAnglophone() : self::hybrideMaternelle();
+        return match ($type) {
+            'anglophone' => self::hybrideAnglophone(),
+            'primaire_franco' => self::hybridePrimaireFranco(),
+            default => self::hybrideMaternelle(),
+        };
+    }
+
+    private static function hybridePrimaireFranco(): array
+    {
+        $p = [
+            ['img' => 'pf/p-01.jpg', 'champs' => self::coverChamps()],   // couverture
+            ['kind' => 'identity', 'langue' => 'fr'],                     // identité (natif)
+        ];
+        // Accueil + 6 niveaux (SIL→CM2) à notes + récapitulatifs + cartes + hymne.
+        for ($n = 3; $n <= 31; $n++) {
+            $p[] = ['img' => sprintf('pf/p-%02d.jpg', $n)];
+        }
+        $p[] = ['kind' => 'back_cover'];   // 4e de couv (p32 photos retirée → logo)
+
+        return $p;
     }
 
     private static function hybrideAnglophone(): array
