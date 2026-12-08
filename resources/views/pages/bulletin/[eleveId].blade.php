@@ -129,6 +129,7 @@ new class extends Component {
             precedent() { if (this.page > 0) { this.page--; this.haut(); } },
             haut() { window.scrollTo({ top: 0, behavior: 'instant' }); },
             cycle(cle) { if (!this.peut) return; const i = this.ordre.indexOf(this.grille[cle] || ''); this.grille[cle] = this.ordre[(i + 1) % 4]; this.touche(); },
+            set(cle, val) { if (!this.peut) return; this.grille[cle] = (this.grille[cle] === val ? '' : val); this.touche(); },
             styleCase(cle) { const v = this.grille[cle] || ''; return v ? ('background:' + this.couleurs[v] + ';color:#fff;') : ''; },
             face(cle) { return this.faces[this.grille[cle] || '']; },
             touche() { this.sauvegarde = false; if (this.peut) { clearTimeout(this.minuteur); this.minuteur = setTimeout(() => this.sauver(), 2500); } },
