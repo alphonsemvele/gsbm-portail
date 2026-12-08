@@ -164,6 +164,15 @@ new class extends Component {
                         <div class="feuille-a4">
                             @if (isset($page['img']))
                                 <img src="/bulletins/{{ $page['img'] }}" alt="Page {{ $i + 1 }}" class="w-full h-full object-contain block select-none" draggable="false">
+                                @foreach ($page['champs'] ?? [] as $c)
+                                    @if ($c['t'] === 'fixe')
+                                        <div class="champ-fixe" style="left:{{ $c['x'] }}%;top:{{ $c['y'] }}%;width:{{ $c['w'] }}%;text-align:{{ $c['align'] }};font-size:calc({{ $c['taille'] }} * 1.55cqw);">{{ $valeurs[$c['cle']] ?? '' }}</div>
+                                    @elseif ($c['t'] === 'saisie')
+                                        @php($mdl = ($c['cible']==='identite' ? 'identite' : 'observations')."['".$c['cle']."']")
+                                        <input type="text" x-model="{{ $mdl }}" @input="touche()" :disabled="!peut"
+                                            class="champ-saisie" style="left:{{ $c['x'] }}%;top:{{ $c['y'] }}%;width:{{ $c['w'] }}%;">
+                                    @endif
+                                @endforeach
                             @else
                                 <div class="feuille-contenu">
                                     @include('components.bulletin.page', ['page' => $page, 'type' => $type, 'annee' => $annee, 'valeurs' => $valeurs])
@@ -182,8 +191,11 @@ new class extends Component {
         </div>
 
         <style>
-            .feuille-a4 { position: relative; width: 794px; max-width: 100%; aspect-ratio: 210 / 297; background: #fff; box-shadow: 0 1px 10px rgba(0,0,0,.18); margin-bottom: 24px; overflow: hidden; }
+            .feuille-a4 { position: relative; width: 794px; max-width: 100%; aspect-ratio: 210 / 297; background: #fff; box-shadow: 0 1px 10px rgba(0,0,0,.18); margin-bottom: 24px; overflow: hidden; container-type: inline-size; }
             .feuille-contenu { height: 100%; overflow-y: auto; padding: 26px 30px; }
+            .champ-fixe { position: absolute; transform: translateY(-50%); font-weight: 600; color: #111; line-height: 1; overflow: hidden; white-space: nowrap; pointer-events: none; }
+            .champ-saisie { position: absolute; transform: translateY(-50%); height: 1.7em; background: rgba(255,255,100,.18); border: 0; border-bottom: 1px solid #2563eb; font-size: 1.45cqw; padding: 0 2px; color: #1d4ed8; }
+            .champ-saisie:disabled { background: transparent; border-bottom-color: transparent; color: #111; }
             @media (max-width: 834px) { .feuille-contenu { padding: 14px 12px; } }
         </style>
         @endif

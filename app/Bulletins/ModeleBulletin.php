@@ -160,7 +160,7 @@ class ModeleBulletin
     private static function hybrideAnglophone(): array
     {
         $p = [
-            ['kind' => 'cover', 'langue' => 'en', 'titre' => 'REPORT CARD', 'sous_titre' => 'NURSERY AND PRIMARY SCHOOL'],
+            ['img' => 'ang/p-01.jpg', 'champs' => self::coverChamps()],   // couverture : capture + zones remplies
             ['kind' => 'identity', 'langue' => 'en'],
             ['img' => 'ang/p-03.jpg'],   // Welcome to nursery
             ['img' => 'ang/p-04.jpg'],   // Dear parents / légende
@@ -189,7 +189,7 @@ class ModeleBulletin
     private static function hybrideMaternelle(): array
     {
         $p = [
-            ['kind' => 'cover', 'langue' => 'fr', 'titre' => 'BULLETIN SCOLAIRE', 'sous_titre' => 'MATERNELLE'],
+            ['img' => 'fr/p-01.jpg', 'champs' => self::coverChamps()],   // couverture : capture + zones remplies
             ['kind' => 'identity', 'langue' => 'fr'],
             ['img' => 'fr/p-03.jpg'],   // Bienvenue
             ['img' => 'fr/p-04.jpg'],   // Note / légende
