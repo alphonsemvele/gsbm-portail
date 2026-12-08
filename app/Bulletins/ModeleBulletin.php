@@ -222,6 +222,32 @@ class ModeleBulletin
         ];
     }
 
+    /** Bornes horizontales (en % de la page) des grilles à visages, mesurées sur les PDF. */
+    private const H_GRILLE_36 = [18.5, 21.3, 23.3, 25.3, 27.2, 29.2, 31.2, 33.2, 35.2, 37.2, 39.1, 41.1, 43.1, 45.1, 47.1, 49.1, 51.0, 53.1, 55.0, 57.0, 59.0, 61.0, 63.0, 64.9, 66.9, 68.9, 70.9, 72.9, 74.9, 76.9, 78.8, 80.8, 82.8, 84.8, 86.8, 88.8, 90.8];
+
+    private const H_GRILLE_24 = [10.2, 12.2, 14.2, 16.2, 18.1, 20.1, 22.1, 24.1, 26.1, 28.1, 30.0, 32.0, 34.0, 36.0, 38.0, 40.0, 42.0, 44.0, 46.0, 47.9, 49.9, 51.9, 53.9, 55.9, 57.9];
+
+    /** Grille à visages cliquable (8 mois × 3 visages), posée sur l'image aux coordonnées exactes. */
+    private static function grille(string $pref, string $jeu): array
+    {
+        $h = $jeu === '24' ? self::H_GRILLE_24 : self::H_GRILLE_36;
+        $gaps = [];
+        for ($i = 1; $i < count($h); $i++) {
+            $gaps[] = round($h[$i] - $h[$i - 1], 2).'fr';
+        }
+
+        return [
+            't' => 'grille',
+            'pref' => $pref,
+            'x' => 29.9,
+            'w' => 62.7,          // 92.6 - 29.9
+            'y' => $h[0],
+            'hauteur' => round($h[count($h) - 1] - $h[0], 2),
+            'lignes' => count($h) - 1,
+            'grt' => implode(' ', $gaps),
+        ];
+    }
+
     private static function imagesAnglophone(): array
     {
         $pages = [];
@@ -229,7 +255,9 @@ class ModeleBulletin
             $champs = match (true) {
                 $n === 1 => self::coverChamps(),
                 $n === 2 => self::identityChamps(),
-                in_array($n, [5, 7, 9], true) => self::nurseryHeader(),
+                $n === 5 => [...self::nurseryHeader(), self::grille('na1', '36')],
+                $n === 7 => [...self::nurseryHeader(), self::grille('na2', '36')],
+                $n === 9 => [...self::nurseryHeader(), self::grille('na3', '36')],
                 // 1re page de grille de chaque niveau du primaire (13,17,21,…,45).
                 $n >= 13 && $n <= 45 && (($n - 13) % 4) === 0 => self::primaryHeader(),
                 default => [],
@@ -253,7 +281,10 @@ class ModeleBulletin
             $champs = match (true) {
                 $n === 1 => self::coverChamps(),
                 $n === 2 => self::identityChamps(),
-                in_array($n, [5, 8], true) => $header, // 1re page de chaque grille
+                $n === 5 => [...$header, self::grille('mf1a', '36')],
+                $n === 6 => [self::grille('mf1b', '24')],
+                $n === 8 => [...$header, self::grille('mf2a', '36')],
+                $n === 9 => [self::grille('mf2b', '24')],
                 default => [],
             };
             $img = $n === 14 ? null : sprintf('fr/p-%02d.jpg', $n); // p-14 (photos) → page logo

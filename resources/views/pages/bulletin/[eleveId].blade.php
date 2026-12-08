@@ -79,13 +79,21 @@ new class extends Component {
         $remplis = 0;
         foreach ($this->pages as $page) {
             foreach ($page['champs'] as $c) {
-                if (($c['t'] ?? '') !== 'saisie') {
-                    continue;
-                }
-                $total++;
-                $val = ($c['cible'] === 'identite' ? $this->identite : $this->observations)[$c['cle']] ?? '';
-                if (trim((string) $val) !== '') {
-                    $remplis++;
+                if (($c['t'] ?? '') === 'saisie') {
+                    $total++;
+                    $val = ($c['cible'] === 'identite' ? $this->identite : $this->observations)[$c['cle']] ?? '';
+                    if (trim((string) $val) !== '') {
+                        $remplis++;
+                    }
+                } elseif (($c['t'] ?? '') === 'grille') {
+                    for ($r = 0; $r < $c['lignes']; $r++) {
+                        for ($m = 0; $m < 8; $m++) {
+                            $total++;
+                            if (! empty($this->grille[$c['pref'].'.r'.$r.'.m'.$m] ?? null)) {
+                                $remplis++;
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -93,11 +101,12 @@ new class extends Component {
         return $total ? (int) round($remplis / $total * 100) : 0;
     }
 
-    public function enregistrer(array $identite, array $observations): void
+    public function enregistrer(array $identite, array $grille, array $observations): void
     {
         abort_unless($this->peutModifier && $this->pages, 403);
 
         $this->identite = $identite;
+        $this->grille = $grille;
         $this->observations = $observations;
         $this->progression = $this->calculerProgression();
 
@@ -105,7 +114,7 @@ new class extends Component {
         $bulletin->forceFill([
             'type' => $this->type,
             'identite' => $identite,
-            'grille' => $this->grille,
+            'grille' => $grille,
             'observations' => $observations,
             'progression' => $this->progression,
             'rempli_par' => auth()->id(),
@@ -142,14 +151,20 @@ new class extends Component {
             page: 0,
             total: {{ count($pages) }},
             identite: @js((object) $identite),
+            grille: @js((object) $grille),
             observations: @js((object) $observations),
             peut: @js($peutModifier),
             enEnvoi: false, sauvegarde: false, minuteur: null,
+            ordre: ['', 'SA', 'SPA', 'SNA'],
+            tiers: { SA: 0, SPA: 1, SNA: 2 },
+            coul: { SA: '#1e3a8a', SPA: '#ca8a04', SNA: '#dc2626' },
             suivant() { if (this.page < this.total - 1) { this.page++; this.haut(); } },
             precedent() { if (this.page > 0) { this.page--; this.haut(); } },
             haut() { window.scrollTo({ top: 0, behavior: 'instant' }); },
+            cyc(c) { if (!this.peut) return; const i = this.ordre.indexOf(this.grille[c] || ''); this.grille[c] = this.ordre[(i + 1) % 4]; this.touche(); },
+            anneau(c) { const v = this.grille[c] || ''; if (!v) return 'display:none'; return 'display:block;left:' + (this.tiers[v] * 33.333) + '%;border-color:' + this.coul[v]; },
             touche() { this.sauvegarde = false; if (this.peut) { clearTimeout(this.minuteur); this.minuteur = setTimeout(() => this.sauver(), 2500); } },
-            sauver() { if (!this.peut || this.enEnvoi) return; clearTimeout(this.minuteur); this.enEnvoi = true; $wire.enregistrer(this.identite, this.observations).then(() => { this.enEnvoi = false; this.sauvegarde = true; setTimeout(() => this.sauvegarde = false, 2000); }).catch(() => { this.enEnvoi = false; }); },
+            sauver() { if (!this.peut || this.enEnvoi) return; clearTimeout(this.minuteur); this.enEnvoi = true; $wire.enregistrer(this.identite, this.grille, this.observations).then(() => { this.enEnvoi = false; this.sauvegarde = true; setTimeout(() => this.sauvegarde = false, 2000); }).catch(() => { this.enEnvoi = false; }); },
         }">
 
             {{-- Barre d'action --}}
@@ -184,9 +199,18 @@ new class extends Component {
                                 @foreach ($page['champs'] as $c)
                                     @if ($c['t'] === 'fixe')
                                         <div class="champ-fixe" style="left:{{ $c['x'] }}%;top:{{ $c['y'] }}%;width:{{ $c['w'] }}%;text-align:{{ $c['align'] }};font-size:calc({{ $c['taille'] }} * 1.55cqw);">{{ $valeurs[$c['cle']] ?? '' }}</div>
-                                    @else
+                                    @elseif ($c['t'] === 'saisie')
                                         <input type="text" @if($c['cible']==='identite') x-model="identite['{{ $c['cle'] }}']" @else x-model="observations['{{ $c['cle'] }}']" @endif @input="touche()" :disabled="!peut"
                                             class="champ-saisie" style="left:{{ $c['x'] }}%;top:{{ $c['y'] }}%;width:{{ $c['w'] }}%;">
+                                    @elseif ($c['t'] === 'grille')
+                                        <div class="grille-overlay" style="left:{{ $c['x'] }}%;top:{{ $c['y'] }}%;width:{{ $c['w'] }}%;height:{{ $c['hauteur'] }}%;grid-template-rows:{{ $c['grt'] }};">
+                                            @for ($r = 0; $r < $c['lignes']; $r++)
+                                                @for ($m = 0; $m < 8; $m++)
+                                                    @php($k = $c['pref'].'.r'.$r.'.m'.$m)
+                                                    <div class="gcell" @click="cyc('{{ $k }}')"><div class="gring" :style="anneau('{{ $k }}')"></div></div>
+                                                @endfor
+                                            @endfor
+                                        </div>
                                     @endif
                                 @endforeach
                             @else
@@ -213,6 +237,10 @@ new class extends Component {
             .champ-fixe { position: absolute; transform: translateY(-50%); font-weight: 600; color: #111; line-height: 1; overflow: hidden; white-space: nowrap; pointer-events: none; }
             .champ-saisie { position: absolute; transform: translateY(-50%); height: 1.7em; background: rgba(255,255,100,.18); border: 0; border-bottom: 1px solid #2563eb; font-size: 1.45cqw; padding: 0 2px; color: #1d4ed8; }
             .champ-saisie:disabled { background: transparent; border-bottom-color: transparent; color: #111; }
+            .grille-overlay { position: absolute; display: grid; grid-template-columns: repeat(8, 1fr); }
+            .gcell { position: relative; cursor: pointer; }
+            .gcell:hover { background: rgba(37,99,235,.08); }
+            .gring { position: absolute; top: 10%; height: 80%; width: 33.333%; border: 2.5px solid; border-radius: 50%; box-sizing: border-box; pointer-events: none; }
         </style>
         @endif
     </div>
