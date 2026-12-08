@@ -18,24 +18,6 @@
     ];
 @endphp
 
-@once
-<style>
-    .gv { border-collapse: collapse; width: 100%; table-layout: fixed; }
-    .gv td, .gv th { border: 0.5px solid #555; padding: 0; }
-    .gv .lbl { padding: 1px 3px; font-size: 7.5px; line-height: 1.05; }
-    .gv .cel { height: 14px; }
-    .gv .vwrap { display: flex; align-items: center; justify-content: space-around; height: 100%; }
-    .gv .vis { cursor: pointer; width: 12px; height: 12px; display: flex; color: #cfcfcf; border-radius: 50%; }
-    .gv .vis.on-SA { color: #1e3a8a; box-shadow: 0 0 0 1.3px #1e3a8a; }
-    .gv .vis.on-SPA { color: #ca8a04; box-shadow: 0 0 0 1.3px #ca8a04; }
-    .gv .vis.on-SNA { color: #dc2626; box-shadow: 0 0 0 1.3px #dc2626; }
-    .gv .vis:hover { background: #eef2ff; }
-    .gv .fsvg { width: 100%; height: 100%; }
-    .gv .fsvg circle, .gv .fsvg path { stroke: currentColor; stroke-width: 1.3; fill: none; stroke-linecap: round; }
-    .gv .fsvg .eye { fill: currentColor; stroke: none; }
-</style>
-@endonce
-
 @if ($avecEntete)
     <div class="flex flex-wrap gap-x-5 gap-y-0.5 mb-1" style="font-size:9px;">
         <div>École : <span class="font-semibold">{{ $valeurs['ecole'] ?? '' }}</span></div>

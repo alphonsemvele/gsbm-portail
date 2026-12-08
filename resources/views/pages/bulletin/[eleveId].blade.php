@@ -54,7 +54,7 @@ new class extends Component {
             return;
         }
 
-        $this->pages = ModeleBulletin::pagesImages($this->type);
+        $this->pages = ModeleBulletin::pagesHybride($this->type);
         $this->identite = $bulletin->identite ?? [];
         $this->grille = $bulletin->grille ?? [];
         $this->observations = $bulletin->observations ?? [];
@@ -115,7 +115,6 @@ new class extends Component {
                 <a href="{{ $this->retour() }}" class="inline-block mt-6 px-5 py-2.5 rounded-xl bg-gray-900 text-white text-sm font-semibold">Retour</a>
             </div>
         @else
-        @php($rings = ['SA' => '#1e3a8a', 'SPA' => '#ca8a04', 'SNA' => '#dc2626'])
         <div x-cloak x-data="{
             page: 0,
             total: {{ count($pages) }},
@@ -154,41 +153,16 @@ new class extends Component {
                 <button type="button" @click="suivant()" :disabled="page===total-1" class="px-4 py-2 rounded-lg border border-gray-300 bg-white text-sm font-semibold disabled:opacity-40 hover:bg-gray-50">Suivant →</button>
             </div>
 
-            {{-- La feuille A4 courante : image du PDF + champs superposés --}}
+            {{-- La feuille A4 courante --}}
             <div class="px-2 sm:px-4 flex justify-center">
                 @foreach ($pages as $i => $page)
                     <template x-if="page === {{ $i }}">
                         <div class="feuille-a4">
-                            @if ($page['img'])
+                            @if (isset($page['img']))
                                 <img src="/bulletins/{{ $page['img'] }}" alt="Page {{ $i + 1 }}" class="w-full h-full object-contain block select-none" draggable="false">
-                                @foreach ($page['champs'] ?? [] as $c)
-                                    @if ($c['t'] === 'fixe')
-                                        <div class="champ-fixe" style="left:{{ $c['x'] }}%;top:{{ $c['y'] }}%;width:{{ $c['w'] }}%;text-align:{{ $c['align'] }};font-size:calc({{ $c['taille'] }} * 1.55cqw);">{{ $valeurs[$c['cle']] ?? '' }}</div>
-                                    @elseif ($c['t'] === 'saisie')
-                                        @php($mdl = ($c['cible']==='identite' ? 'identite' : 'observations')."['".$c['cle']."']")
-                                        @if (($c['h'] ?? 0) > 0)
-                                            <textarea x-model="{{ $mdl }}" @input="touche()" :disabled="!peut" class="champ-zone" style="left:{{ $c['x'] }}%;top:{{ $c['y'] }}%;width:{{ $c['w'] }}%;height:{{ $c['h'] }}%;"></textarea>
-                                        @else
-                                            <input type="text" x-model="{{ $mdl }}" @input="touche()" :disabled="!peut" class="champ-saisie" style="left:{{ $c['x'] }}%;top:{{ $c['y'] }}%;width:{{ $c['w'] }}%;">
-                                        @endif
-                                    @elseif ($c['t'] === 'grille')
-                                        <div class="grille-overlay" style="left:{{ $c['x'] }}%;top:{{ $c['y'] }}%;width:{{ $c['w'] }}%;height:{{ $c['hauteur'] }}%;grid-template-rows:{{ $c['grt'] }};">
-                                            @for ($r = 0; $r < $c['lignes']; $r++)
-                                                @for ($fc = 0; $fc < 24; $fc++)
-                                                    @php($mois = intdiv($fc, 3))
-                                                    @php($code = ['SA','SPA','SNA'][$fc % 3])
-                                                    @php($k = $c['pref'].'.r'.$r.'.m'.$mois)
-                                                    <div class="gf" @click="set('{{ $k }}','{{ $code }}')" :style="grille['{{ $k }}']==='{{ $code }}' ? 'box-shadow:inset 0 0 0 1.4px {{ $rings[$code] }};border-radius:50%' : ''"></div>
-                                                @endfor
-                                            @endfor
-                                        </div>
-                                    @endif
-                                @endforeach
                             @else
-                                {{-- Page sans image (4e de couverture) --}}
-                                <div class="flex flex-col items-center justify-center h-full">
-                                    <img src="/images/logo.png" alt="GSBM" class="w-40 h-40 object-contain" onerror="this.style.display='none'">
-                                    <div class="mt-4 text-center text-[#1e2a52]"><div class="font-extrabold text-xl">GROUPE SCOLAIRE BILINGUE</div><div class="font-extrabold text-lg">LA MAJESTUEUSE</div></div>
+                                <div class="feuille-contenu">
+                                    @include('components.bulletin.page', ['page' => $page, 'type' => $type, 'annee' => $annee, 'valeurs' => $valeurs])
                                 </div>
                             @endif
                         </div>
@@ -204,15 +178,23 @@ new class extends Component {
         </div>
 
         <style>
-            .feuille-a4 { position: relative; width: 794px; max-width: 100%; aspect-ratio: 210 / 297; background: #fff; box-shadow: 0 1px 10px rgba(0,0,0,.18); margin-bottom: 24px; overflow: hidden; container-type: inline-size; }
-            .champ-fixe { position: absolute; transform: translateY(-50%); font-weight: 600; color: #111; line-height: 1; overflow: hidden; white-space: nowrap; pointer-events: none; }
-            .champ-saisie { position: absolute; transform: translateY(-50%); height: 1.7em; background: rgba(255,255,100,.18); border: 0; border-bottom: 1px solid #2563eb; font-size: 1.45cqw; padding: 0 2px; color: #1d4ed8; }
-            .champ-saisie:disabled { background: transparent; border-bottom-color: transparent; color: #111; }
-            .champ-zone { position: absolute; background: rgba(255,255,100,.14); border: 0; resize: none; font-size: 1.35cqw; line-height: 1.25; padding: 2px 4px; color: #1d4ed8; overflow: hidden; }
-            .champ-zone:disabled { background: transparent; color: #111; }
-            .grille-overlay { position: absolute; display: grid; grid-template-columns: repeat(24, 1fr); }
-            .gf { cursor: pointer; }
-            .gf:hover { background: rgba(37,99,235,.10); }
+            .feuille-a4 { position: relative; width: 794px; max-width: 100%; aspect-ratio: 210 / 297; background: #fff; box-shadow: 0 1px 10px rgba(0,0,0,.18); margin-bottom: 24px; overflow: hidden; }
+            .feuille-contenu { height: 100%; overflow-y: auto; padding: 22px 26px; }
+            @media (max-width: 834px) { .feuille-contenu { padding: 12px 10px; } }
+            /* Grille à visages (toujours chargé, pour toutes les pages) */
+            .gv { border-collapse: collapse; width: 100%; table-layout: fixed; }
+            .gv td, .gv th { border: 0.5px solid #555; padding: 0; }
+            .gv .lbl { padding: 1px 3px; font-size: 7.5px; line-height: 1.05; }
+            .gv .cel { height: 15px; }
+            .gv .vwrap { display: flex; align-items: center; justify-content: space-around; height: 100%; }
+            .gv .vis { cursor: pointer; width: 13px; height: 13px; flex: 0 0 auto; color: #cfcfcf; border-radius: 50%; }
+            .gv .vis.on-SA { color: #1e3a8a; box-shadow: 0 0 0 1.4px #1e3a8a; }
+            .gv .vis.on-SPA { color: #ca8a04; box-shadow: 0 0 0 1.4px #ca8a04; }
+            .gv .vis.on-SNA { color: #dc2626; box-shadow: 0 0 0 1.4px #dc2626; }
+            .gv .vis:hover { background: #eef2ff; }
+            .gv .fsvg { width: 100%; height: 100%; display: block; }
+            .gv .fsvg circle, .gv .fsvg path { stroke: currentColor; stroke-width: 1.4; fill: none; stroke-linecap: round; }
+            .gv .fsvg .eye { fill: currentColor; stroke: none; }
         </style>
         @endif
     </div>
