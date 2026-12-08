@@ -23,7 +23,7 @@ class Specialite extends Model
                 $ancien = $classe->getOriginal('responsable_id');
                 if ($ancien && (int) $ancien !== (int) $classe->responsable_id) {
                     User::where('id', $ancien)->where('specialite_id', $classe->id)
-                        ->update(['specialite_id' => null, 'filiere_id' => null]);
+                        ->update(['specialite_id' => null, 'filiere_id' => null, 'section_id' => null]);
                 }
             }
         });
@@ -40,6 +40,15 @@ class Specialite extends Model
                 return;
             }
             $maj = ['specialite_id' => $classe->id, 'filiere_id' => $classe->filiere_id];
+            // La section (Anglophone/Francophone) de l'enseignant découle de sa
+            // classe : la filière porte ce nom, la Section de même nom le reçoit.
+            $filiere = $classe->filiere()->first();
+            if ($filiere) {
+                $section = Section::where('name', $filiere->name)->first();
+                if ($section) {
+                    $maj['section_id'] = $section->id;
+                }
+            }
             if (in_array($enseignant->role, ['student', 'etudiant', 'personnel', null], true)) {
                 $maj['role'] = 'enseignant';
             }

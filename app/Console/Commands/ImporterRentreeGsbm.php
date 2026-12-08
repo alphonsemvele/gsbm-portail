@@ -98,6 +98,9 @@ class ImporterRentreeGsbm extends Command
                     if ($titulaire) {
                         $specialite->update(['responsable_id' => $titulaire->id]);
                         $maj = ['specialite_id' => $specialite->id, 'filiere_id' => $filiere->id];
+                        if ($sectionModel = Section::where('name', $section)->first()) {
+                            $maj['section_id'] = $sectionModel->id;
+                        }
                         if (in_array($titulaire->role, ['student', 'etudiant', null], true)) {
                             $maj['role'] = 'enseignant';
                         }
