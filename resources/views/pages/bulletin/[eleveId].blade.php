@@ -54,7 +54,7 @@ new class extends Component {
             return;
         }
 
-        $this->pages = ModeleBulletin::pagesHybride($this->type);
+        $this->pages = ModeleBulletin::pagesImages($this->type);
         $this->identite = $bulletin->identite ?? [];
         $this->grille = $bulletin->grille ?? [];
         $this->observations = $bulletin->observations ?? [];
@@ -75,6 +75,7 @@ new class extends Component {
     {
         abort_unless($this->peutModifier && $this->pages, 403);
 
+        $this->grille = $grille;
         $this->progression = ModeleBulletin::progression($this->type, $grille);
 
         $bulletin = Bulletin::firstOrNew(['eleve_id' => $this->eleveId, 'annee_scolaire' => $this->annee]);
@@ -114,6 +115,7 @@ new class extends Component {
                 <a href="{{ $this->retour() }}" class="inline-block mt-6 px-5 py-2.5 rounded-xl bg-gray-900 text-white text-sm font-semibold">Retour</a>
             </div>
         @else
+        @php($rings = ['SA' => '#1e3a8a', 'SPA' => '#ca8a04', 'SNA' => '#dc2626'])
         <div x-cloak x-data="{
             page: 0,
             total: {{ count($pages) }},
@@ -122,16 +124,10 @@ new class extends Component {
             observations: @js((object) $observations),
             peut: @js($peutModifier),
             enEnvoi: false, sauvegarde: false, minuteur: null,
-            ordre: ['', 'SA', 'SPA', 'SNA'],
-            couleurs: { SA: '#1e3a8a', SPA: '#ca8a04', SNA: '#dc2626' },
-            faces: { '': '', SA: '☺', SPA: '😐', SNA: '☹' },
             suivant() { if (this.page < this.total - 1) { this.page++; this.haut(); } },
             precedent() { if (this.page > 0) { this.page--; this.haut(); } },
             haut() { window.scrollTo({ top: 0, behavior: 'instant' }); },
-            cycle(cle) { if (!this.peut) return; const i = this.ordre.indexOf(this.grille[cle] || ''); this.grille[cle] = this.ordre[(i + 1) % 4]; this.touche(); },
             set(cle, val) { if (!this.peut) return; this.grille[cle] = (this.grille[cle] === val ? '' : val); this.touche(); },
-            styleCase(cle) { const v = this.grille[cle] || ''; return v ? ('background:' + this.couleurs[v] + ';color:#fff;') : ''; },
-            face(cle) { return this.faces[this.grille[cle] || '']; },
             touche() { this.sauvegarde = false; if (this.peut) { clearTimeout(this.minuteur); this.minuteur = setTimeout(() => this.sauver(), 2500); } },
             sauver() { if (!this.peut || this.enEnvoi) return; clearTimeout(this.minuteur); this.enEnvoi = true; $wire.enregistrer(this.identite, this.grille, this.observations).then(() => { this.enEnvoi = false; this.sauvegarde = true; setTimeout(() => this.sauvegarde = false, 2000); }).catch(() => { this.enEnvoi = false; }); },
         }">
@@ -158,25 +154,41 @@ new class extends Component {
                 <button type="button" @click="suivant()" :disabled="page===total-1" class="px-4 py-2 rounded-lg border border-gray-300 bg-white text-sm font-semibold disabled:opacity-40 hover:bg-gray-50">Suivant →</button>
             </div>
 
-            {{-- La feuille A4 courante --}}
+            {{-- La feuille A4 courante : image du PDF + champs superposés --}}
             <div class="px-2 sm:px-4 flex justify-center">
                 @foreach ($pages as $i => $page)
                     <template x-if="page === {{ $i }}">
                         <div class="feuille-a4">
-                            @if (isset($page['img']))
+                            @if ($page['img'])
                                 <img src="/bulletins/{{ $page['img'] }}" alt="Page {{ $i + 1 }}" class="w-full h-full object-contain block select-none" draggable="false">
                                 @foreach ($page['champs'] ?? [] as $c)
                                     @if ($c['t'] === 'fixe')
                                         <div class="champ-fixe" style="left:{{ $c['x'] }}%;top:{{ $c['y'] }}%;width:{{ $c['w'] }}%;text-align:{{ $c['align'] }};font-size:calc({{ $c['taille'] }} * 1.55cqw);">{{ $valeurs[$c['cle']] ?? '' }}</div>
                                     @elseif ($c['t'] === 'saisie')
                                         @php($mdl = ($c['cible']==='identite' ? 'identite' : 'observations')."['".$c['cle']."']")
-                                        <input type="text" x-model="{{ $mdl }}" @input="touche()" :disabled="!peut"
-                                            class="champ-saisie" style="left:{{ $c['x'] }}%;top:{{ $c['y'] }}%;width:{{ $c['w'] }}%;">
+                                        @if (($c['h'] ?? 0) > 0)
+                                            <textarea x-model="{{ $mdl }}" @input="touche()" :disabled="!peut" class="champ-zone" style="left:{{ $c['x'] }}%;top:{{ $c['y'] }}%;width:{{ $c['w'] }}%;height:{{ $c['h'] }}%;"></textarea>
+                                        @else
+                                            <input type="text" x-model="{{ $mdl }}" @input="touche()" :disabled="!peut" class="champ-saisie" style="left:{{ $c['x'] }}%;top:{{ $c['y'] }}%;width:{{ $c['w'] }}%;">
+                                        @endif
+                                    @elseif ($c['t'] === 'grille')
+                                        <div class="grille-overlay" style="left:{{ $c['x'] }}%;top:{{ $c['y'] }}%;width:{{ $c['w'] }}%;height:{{ $c['hauteur'] }}%;grid-template-rows:{{ $c['grt'] }};">
+                                            @for ($r = 0; $r < $c['lignes']; $r++)
+                                                @for ($fc = 0; $fc < 24; $fc++)
+                                                    @php($mois = intdiv($fc, 3))
+                                                    @php($code = ['SA','SPA','SNA'][$fc % 3])
+                                                    @php($k = $c['pref'].'.r'.$r.'.m'.$mois)
+                                                    <div class="gf" @click="set('{{ $k }}','{{ $code }}')" :style="grille['{{ $k }}']==='{{ $code }}' ? 'box-shadow:inset 0 0 0 1.4px {{ $rings[$code] }};border-radius:50%' : ''"></div>
+                                                @endfor
+                                            @endfor
+                                        </div>
                                     @endif
                                 @endforeach
                             @else
-                                <div class="feuille-contenu">
-                                    @include('components.bulletin.page', ['page' => $page, 'type' => $type, 'annee' => $annee, 'valeurs' => $valeurs])
+                                {{-- Page sans image (4e de couverture) --}}
+                                <div class="flex flex-col items-center justify-center h-full">
+                                    <img src="/images/logo.png" alt="GSBM" class="w-40 h-40 object-contain" onerror="this.style.display='none'">
+                                    <div class="mt-4 text-center text-[#1e2a52]"><div class="font-extrabold text-xl">GROUPE SCOLAIRE BILINGUE</div><div class="font-extrabold text-lg">LA MAJESTUEUSE</div></div>
                                 </div>
                             @endif
                         </div>
@@ -193,11 +205,14 @@ new class extends Component {
 
         <style>
             .feuille-a4 { position: relative; width: 794px; max-width: 100%; aspect-ratio: 210 / 297; background: #fff; box-shadow: 0 1px 10px rgba(0,0,0,.18); margin-bottom: 24px; overflow: hidden; container-type: inline-size; }
-            .feuille-contenu { height: 100%; overflow-y: auto; padding: 26px 30px; }
             .champ-fixe { position: absolute; transform: translateY(-50%); font-weight: 600; color: #111; line-height: 1; overflow: hidden; white-space: nowrap; pointer-events: none; }
             .champ-saisie { position: absolute; transform: translateY(-50%); height: 1.7em; background: rgba(255,255,100,.18); border: 0; border-bottom: 1px solid #2563eb; font-size: 1.45cqw; padding: 0 2px; color: #1d4ed8; }
             .champ-saisie:disabled { background: transparent; border-bottom-color: transparent; color: #111; }
-            @media (max-width: 834px) { .feuille-contenu { padding: 14px 12px; } }
+            .champ-zone { position: absolute; background: rgba(255,255,100,.14); border: 0; resize: none; font-size: 1.35cqw; line-height: 1.25; padding: 2px 4px; color: #1d4ed8; overflow: hidden; }
+            .champ-zone:disabled { background: transparent; color: #111; }
+            .grille-overlay { position: absolute; display: grid; grid-template-columns: repeat(24, 1fr); }
+            .gf { cursor: pointer; }
+            .gf:hover { background: rgba(37,99,235,.10); }
         </style>
         @endif
     </div>
