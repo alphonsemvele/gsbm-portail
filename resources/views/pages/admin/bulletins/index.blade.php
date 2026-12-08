@@ -159,7 +159,7 @@ new class extends Component {
                             </td>
                             <td class="p-3">
                                 @if ($l->statut !== 'na')
-                                    <a href="{{ route('bulletin.remplir', $l->eleve_id) }}" class="inline-flex items-center gap-1 rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-indigo-700">Ouvrir</a>
+                                    <a href="{{ route('bulletin.remplir', ['eleveId' => $l->eleve_id]) }}" class="inline-flex items-center gap-1 rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-indigo-700">Ouvrir</a>
                                 @else
                                     <span class="text-xs text-gray-400">—</span>
                                 @endif
