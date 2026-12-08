@@ -62,6 +62,7 @@ return [
         ['groupe' => 'Ma classe', 'liens' => [
             ['titre' => 'Vue d’ensemble', 'lien' => '/specialite', 'icone' => 'classe'],
             ['titre' => 'Élèves', 'lien' => '/specialite/etudiant', 'icone' => 'eleves'],
+            ['titre' => 'Bulletins', 'lien' => '/specialite/bulletins', 'icone' => 'notes'],
             ['titre' => 'Matières', 'lien' => '/specialite/cours', 'icone' => 'matieres'],
             ['titre' => 'Évaluations & notes', 'lien' => '/specialite/examens', 'icone' => 'notes'],
         ]],

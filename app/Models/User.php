@@ -311,7 +311,9 @@ class User extends Authenticatable
             $prefixes = array_merge($prefixes, config("roles.{$role}.acces", []));
         }
         if ($this->hasSpecialiteModule()) {
-            $prefixes = array_merge($prefixes, ['specialite', 'specialite/*']);
+            // Le titulaire accède à sa classe et aux bulletins de ses élèves
+            // (la page bulletin fait elle-même le contrôle fin de l'accès).
+            $prefixes = array_merge($prefixes, ['specialite', 'specialite/*', 'bulletin', 'bulletin/*']);
         }
 
         return array_values(array_unique($prefixes));
