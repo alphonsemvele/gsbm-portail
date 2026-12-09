@@ -297,8 +297,8 @@ class ModeleBulletin
     private static function coverChamps(): array
     {
         return [
-            self::fx('nom', 26, 78.6, 60, 1.0),            // sur le trait « Name / Nom »
-            self::fx('prenoms', 31, 83.7, 55, 1.0),        // sur le trait « Surname / Prénom »
+            self::fx('nom', 26, 78.6, 62, 1.5),            // sur le trait « Name / Nom »
+            self::fx('prenoms', 31, 83.7, 57, 1.5),        // sur le trait « Surname / Prénom »
             self::sa('identite', 'adresse_parent', 33, 88.9, 53),  // trait « Parent Address »
             self::fx('annee', 50, 71.0, 17, 0.8, 'center'),        // sur « 20…/20… »
         ];
