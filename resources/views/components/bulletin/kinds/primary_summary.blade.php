@@ -4,7 +4,8 @@
 
 <div class="text-sm font-bold mb-3">{{ $page['niveau'] }} — Synthèse</div>
 
-<table class="w-full border-collapse text-[10px] mb-4">
+<div class="overflow-x-auto">
+<table class="w-full border-collapse text-[10px] mb-4" style="min-width:640px;">
     <thead class="bg-slate-50">
         <tr>
             <th class="border border-gray-400 p-1">Term</th>
@@ -26,9 +27,11 @@
         @endforeach
     </tbody>
 </table>
+</div>
 
 @foreach (['t1'=>'(1ˢᵗ Term) efforts needed','t2'=>'(2ⁿᵈ Term) efforts needed','t3'=>'(3ʳᵈ Term) efforts needed'] as $tk => $tl)
-    <table class="w-full border-collapse text-[9px] mb-2">
+    <div class="overflow-x-auto">
+    <table class="w-full border-collapse text-[9px] mb-2" style="min-width:680px;">
         <tr class="bg-slate-50"><td class="border border-gray-400 p-1 font-semibold text-center" colspan="{{ count($efforts)+1 }}">{{ $tl }}</td></tr>
         <tr>
             <td class="border border-gray-400 p-1 font-semibold">Competences</td>
@@ -43,6 +46,7 @@
             @endforeach
         </tr>
     </table>
+    </div>
 @endforeach
 
 <div class="mt-4 border border-gray-400">

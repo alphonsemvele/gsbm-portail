@@ -4,7 +4,8 @@
 
 <div class="text-xs font-bold mb-2">{{ $page['niveau'] }} — Récapitulatifs</div>
 
-<table class="w-full border-collapse text-[9px] mb-4 [&_td]:border [&_td]:border-gray-500 [&_th]:border [&_th]:border-gray-500">
+<div class="overflow-x-auto">
+<table class="w-full border-collapse text-[9px] mb-4 [&_td]:border [&_td]:border-gray-500 [&_th]:border [&_th]:border-gray-500" style="min-width:640px;">
     <tr class="bg-slate-50 text-center">
         <td class="p-1">Trimestre</td>
         <td class="p-1" colspan="3">Premier</td>
@@ -30,9 +31,11 @@
         </tr>
     @endforeach
 </table>
+</div>
 
 <div class="text-xs font-bold mb-2 text-center">Appréciations</div>
-<table class="w-full border-collapse text-[9px] [&_td]:border [&_td]:border-gray-500 [&_th]:border [&_th]:border-gray-500">
+<div class="overflow-x-auto">
+<table class="w-full border-collapse text-[9px] [&_td]:border [&_td]:border-gray-500 [&_th]:border [&_th]:border-gray-500" style="min-width:480px;">
     <tr class="bg-slate-50 text-center font-semibold">
         <td class="p-1 w-28"></td><td class="p-1">1ᵉʳ Trimestre</td><td class="p-1">2ᵉ Trimestre</td><td class="p-1">3ᵉ Trimestre</td>
     </tr>
@@ -55,3 +58,4 @@
         <td class="p-0" colspan="3"><textarea rows="2" x-model="observations['{{ $pref }}.decision']" @input="touche()" :disabled="!peut" class="w-full border-0 resize-none bg-transparent text-[9px] p-1"></textarea></td>
     </tr>
 </table>
+</div>

@@ -3,7 +3,8 @@
 @php($pref = $page['pref'])
 <h2 class="text-center text-base font-bold text-gray-800 mb-4">{{ $en ? 'GENERAL OBSERVATIONS' : 'OBSERVATIONS GÉNÉRALES' }}</h2>
 
-<table class="w-full border-collapse text-xs">
+<div class="overflow-x-auto">
+<table class="w-full border-collapse text-xs" style="min-width:520px;">
     <thead>
         <tr class="bg-slate-50">
             <th class="border border-gray-400 p-2 w-36">{{ $en ? 'TERMS' : 'CONDITIONS' }}</th>
@@ -25,6 +26,7 @@
         @endforeach
     </tbody>
 </table>
+</div>
 
 <div class="mt-4 border border-gray-400 p-2">
     <div class="font-semibold text-xs mb-1">{{ $en ? 'Remarks' : 'Remarques' }} :</div>
