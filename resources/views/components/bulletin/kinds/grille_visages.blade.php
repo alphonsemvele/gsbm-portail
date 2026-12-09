@@ -38,7 +38,8 @@
     </div>
 @endif
 
-<table class="gv">
+<div class="overflow-x-auto">
+<table class="gv" style="min-width:740px;">
     <colgroup>
         <col style="width:16%"><col style="width:9%">
         @foreach (range(1,8) as $m)<col>@endforeach
@@ -81,4 +82,5 @@
         @endforeach
     </tbody>
 </table>
+</div>
 <p class="mt-1 text-gray-500" style="font-size:8px;">Cliquez un visage pour l'entourer : <span style="color:#1e3a8a">S.A (bleu)</span> · <span style="color:#ca8a04">S.P.A (jaune)</span> · <span style="color:#dc2626">S.N.A (rouge)</span>.</p>
