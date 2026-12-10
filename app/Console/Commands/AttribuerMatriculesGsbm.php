@@ -8,13 +8,14 @@ use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Attribue à chaque élève GSBM son matricule dans le format adopté :
+ * Attribue à chaque élève GSBM son matricule dans le format adopté,
+ * aligné sur celui des étudiants IUM (SIGLE-AA-NNNN) :
  *
- *     LM-GSBM-<AA><NNNNN>   ex. LM-GSBM-2600001, LM-GSBM-2600002…
+ *     GSBM-<AA>-<NNNN>   ex. GSBM-26-0001, GSBM-26-0002…
  *
- * LM = La Majestueuse, GSBM = le groupe scolaire, AA = l'année (2026 → « 26 »),
- * NNNNN = un numéro à cinq chiffres. Une seule suite pour toute l'école, toutes
- * sections, niveaux et classes confondus.
+ * GSBM = le groupe scolaire, AA = l'année (2026 → « 26 »), NNNN = un numéro à
+ * quatre chiffres. Une seule suite pour toute l'école, toutes sections, niveaux
+ * et classes confondus.
  *
  * Les matricules déjà au format sont conservés tels quels ; les autres (ancien
  * format, ou absents) sont (ré)attribués à la suite du plus grand numéro déjà
@@ -30,9 +31,9 @@ class AttribuerMatriculesGsbm extends Command
     {
         $annee = (string) $this->option('annee');
         $aa = substr($annee, 2, 2);           // 2026-2027 → « 26 »
-        $prefixe = 'LM-GSBM-'.$aa;
+        $prefixe = 'GSBM-'.$aa.'-';
         $sec = (bool) $this->option('dry-run');
-        $motif = '#^'.preg_quote($prefixe, '#').'(\d{5})$#';
+        $motif = '#^'.preg_quote($prefixe, '#').'(\d{4})$#';
 
         $inscriptions = Inscription::query()
             ->with(['eleve', 'classe.filiere.section'])
@@ -72,7 +73,7 @@ class AttribuerMatriculesGsbm extends Command
                 }
 
                 $max++;
-                $matricule = $prefixe.str_pad((string) $max, 5, '0', STR_PAD_LEFT);
+                $matricule = $prefixe.str_pad((string) $max, 4, '0', STR_PAD_LEFT);
 
                 $this->line(sprintf('  %-14s %-24s → %s',
                     $i->classe->name,
