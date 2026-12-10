@@ -210,13 +210,19 @@ new class extends Component {
             .gv .cel { height: 15px; }
             .gv .vwrap { display: flex; align-items: center; justify-content: space-around; height: 100%; }
             .gv .vis { cursor: pointer; width: 13px; height: 13px; flex: 0 0 auto; color: #cfcfcf; border-radius: 50%; }
-            .gv .vis.on-SA { color: #1e3a8a; box-shadow: 0 0 0 1.4px #1e3a8a; }
-            .gv .vis.on-SPA { color: #ca8a04; box-shadow: 0 0 0 1.4px #ca8a04; }
-            .gv .vis.on-SNA { color: #dc2626; box-shadow: 0 0 0 1.4px #dc2626; }
+            .gv .vis.on-SA { color: #1e3a8a; }
+            .gv .vis.on-SPA { color: #ca8a04; }
+            .gv .vis.on-SNA { color: #dc2626; }
             .gv .vis:hover { background: #eef2ff; }
             .gv .fsvg { width: 100%; height: 100%; display: block; }
-            .gv .fsvg circle, .gv .fsvg path { stroke: currentColor; stroke-width: 1.4; fill: none; stroke-linecap: round; }
+            /* Au repos : visage blanc, contour et traits de la couleur (grise tant que non choisi). */
+            .gv .fsvg .face { stroke: currentColor; stroke-width: 1.4; fill: #fff; }
+            .gv .fsvg path { stroke: currentColor; stroke-width: 1.4; fill: none; stroke-linecap: round; }
             .gv .fsvg .eye { fill: currentColor; stroke: none; }
+            /* Choisi : la frimousse est entièrement coloriée, yeux et bouche en blanc pour garder l'expression. */
+            .gv .vis.on-SA .face, .gv .vis.on-SPA .face, .gv .vis.on-SNA .face { fill: currentColor; }
+            .gv .vis.on-SA .eye, .gv .vis.on-SPA .eye, .gv .vis.on-SNA .eye { fill: #fff; }
+            .gv .vis.on-SA path, .gv .vis.on-SPA path, .gv .vis.on-SNA path { stroke: #fff; }
         </style>
         @endif
     </div>

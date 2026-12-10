@@ -10,7 +10,7 @@
     elseif ($moitie === 2) { $indices = range(11, count($comps) - 1); $avecEntete = false; }
     else { $indices = range(0, count($comps) - 1); $avecEntete = true; }
 
-    $base = '<svg viewBox="0 0 20 20" class="fsvg"><circle cx="10" cy="10" r="8.5"/><circle class="eye" cx="7" cy="8" r="1.1"/><circle class="eye" cx="13" cy="8" r="1.1"/>%s</svg>';
+    $base = '<svg viewBox="0 0 20 20" class="fsvg"><circle class="face" cx="10" cy="10" r="8.5"/><circle class="eye" cx="7" cy="8" r="1.1"/><circle class="eye" cx="13" cy="8" r="1.1"/>%s</svg>';
     $svg = [
         'SA' => sprintf($base, '<path d="M6 12 Q10 16 14 12"/>'),
         'SPA' => sprintf($base, '<path d="M6.5 13 H13.5"/>'),
