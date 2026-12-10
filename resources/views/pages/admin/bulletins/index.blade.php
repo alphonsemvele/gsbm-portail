@@ -38,15 +38,14 @@ new class extends Component {
             ->with('classe')->get()->pluck('classe.name')->filter()->unique()->sort()->values();
     }
 
+    // Tous les élèves GSBM de l'année, avec l'état de leur bulletin (non filtré).
     #[Computed]
-    public function lignes()
+    public function base()
     {
-        $terme = trim($this->recherche);
-
         $inscriptions = Inscription::query()
             ->whereHas('classe.filiere', fn ($q) => $q->where('institution', 'GSBM'))
             ->where('annee_scolaire', $this->annee)
-            ->with(['eleve', 'classe.filiere.section'])
+            ->with(['eleve', 'classe.filiere.section', 'classe.responsable'])
             ->get()
             ->unique('eleve_id')
             ->filter(fn ($i) => $i->eleve && $i->classe);
@@ -59,12 +58,14 @@ new class extends Component {
         return $inscriptions->map(function ($i) use ($bulletins) {
                 $b = $bulletins->get($i->eleve_id);
                 $type = $b?->type ?? ModeleBulletin::typePour($i->eleve, $this->annee);
+                $t = $i->classe->responsable;
 
                 return (object) [
                     'eleve_id' => $i->eleve_id,
                     'nom' => $i->eleve->nomComplet(),
                     'matricule' => $i->eleve->matricule,
                     'classe' => $i->classe->name,
+                    'enseignant' => $t ? trim(($t->name ?? '').' '.($t->lastname ?? '')) : '—',
                     'section' => $i->classe->filiere?->section?->name ?? '—',
                     'niveau' => $i->classe->filiere?->name ?? '—',
                     'type' => $type,
@@ -73,23 +74,94 @@ new class extends Component {
                     'maj' => $b?->updated_at,
                 ];
             })
+            ->sortBy([['classe', 'asc'], ['nom', 'asc']])
+            ->values();
+    }
+
+    #[Computed]
+    public function lignes()
+    {
+        $terme = trim($this->recherche);
+
+        return $this->base
             ->when($terme !== '', fn ($c) => $c->filter(fn ($l) => str_contains(mb_strtolower($l->nom), mb_strtolower($terme)) || str_contains(mb_strtolower((string) $l->matricule), mb_strtolower($terme))))
             ->when($this->filtreClasse !== '', fn ($c) => $c->where('classe', $this->filtreClasse))
             ->when($this->filtreStatut !== '', fn ($c) => $c->where('statut', $this->filtreStatut))
-            ->sortBy([['classe', 'asc'], ['nom', 'asc']])
             ->values();
     }
 
     #[Computed]
     public function stats()
     {
-        $t = $this->lignes;
+        $t = $this->base;
         return [
             'total' => $t->count(),
             'complet' => $t->where('statut', 'complet')->count(),
             'en_cours' => $t->where('statut', 'en_cours')->count(),
             'vide' => $t->where('statut', 'vide')->count(),
         ];
+    }
+
+    // Bilan par classe : combien de bulletins remplis / en cours / à remplir,
+    // avec le titulaire et la dernière activité.
+    #[Computed]
+    public function parClasse()
+    {
+        return $this->base->groupBy('classe')->map(fn ($g) => (object) [
+            'classe' => $g->first()->classe,
+            'enseignant' => $g->first()->enseignant,
+            'section' => $g->first()->section,
+            'total' => $g->count(),
+            'complet' => $g->where('statut', 'complet')->count(),
+            'en_cours' => $g->where('statut', 'en_cours')->count(),
+            'vide' => $g->where('statut', 'vide')->count(),
+            'maj' => $g->max('maj'),
+        ])->sortBy('classe')->values();
+    }
+
+    // Historique : qui a rempli quoi, et quand (le plus récent d'abord).
+    #[Computed]
+    public function historique()
+    {
+        $parEleve = $this->base->keyBy('eleve_id');
+
+        return Bulletin::where('annee_scolaire', $this->annee)
+            ->whereIn('eleve_id', $parEleve->keys())
+            ->whereNotNull('rempli_par')
+            ->with('auteur')
+            ->orderByDesc('updated_at')->take(50)->get()
+            ->map(function ($b) use ($parEleve) {
+                $l = $parEleve->get($b->eleve_id);
+                $a = $b->auteur;
+                return (object) [
+                    'quand' => $b->updated_at,
+                    'auteur' => $a ? trim(($a->name ?? '').' '.($a->lastname ?? '')) : '—',
+                    'eleve' => $l?->nom ?? '—',
+                    'classe' => $l?->classe ?? '—',
+                    'progression' => $b->progression,
+                    'statut' => $b->statut(),
+                ];
+            });
+    }
+
+    public function exporterPdf()
+    {
+        abort_unless(auth()->user()->aLeRole('admin'), 403);
+
+        $html = view('exports.suivi-bulletins-pdf', [
+            'annee' => $this->annee,
+            'stats' => $this->stats,
+            'parClasse' => $this->parClasse,
+            'historique' => $this->historique,
+            'editeLe' => now()->format('d/m/Y à H:i'),
+        ])->render();
+
+        return response()->streamDownload(function () use ($html) {
+            echo \Barryvdh\DomPDF\Facade\Pdf::loadHTML($html)
+                ->setPaper('a4', 'portrait')
+                ->setOptions(['isHtml5ParserEnabled' => true, 'isRemoteEnabled' => false, 'defaultFont' => 'sans-serif', 'dpi' => 150])
+                ->output();
+        }, 'suivi-bulletins-'.$this->annee.'.pdf', ['Content-Type' => 'application/pdf']);
     }
 };
 ?>
@@ -102,9 +174,15 @@ new class extends Component {
                 <h1 class="text-2xl sm:text-3xl font-bold text-gray-900">Suivi des bulletins</h1>
                 <p class="text-gray-500">Avancement du remplissage, par élève et par classe.</p>
             </div>
-            <select wire:model.live="annee" class="rounded-lg border border-gray-300 p-2.5 text-sm">
-                @foreach ($this->annees as $a)<option value="{{ $a }}">{{ $a }}</option>@endforeach
-            </select>
+            <div class="flex items-center gap-2">
+                <select wire:model.live="annee" class="rounded-lg border border-gray-300 p-2.5 text-sm">
+                    @foreach ($this->annees as $a)<option value="{{ $a }}">{{ $a }}</option>@endforeach
+                </select>
+                <button type="button" wire:click="exporterPdf" class="inline-flex items-center gap-1.5 rounded-lg bg-rose-600 px-3.5 py-2.5 text-sm font-semibold text-white hover:bg-rose-700">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3M3 17V7a2 2 0 012-2h6l2 2h6a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z"/></svg>
+                    Exporter PDF
+                </button>
+            </div>
         </div>
 
         {{-- Statistiques --}}
@@ -115,6 +193,59 @@ new class extends Component {
                     <div class="text-xs font-medium uppercase tracking-wide">{{ $lib }}</div>
                 </div>
             @endforeach
+        </div>
+
+        {{-- Bilan par classe --}}
+        <div class="rounded-2xl bg-white shadow-sm border border-gray-100 overflow-x-auto mb-5">
+            <div class="px-4 py-3 border-b border-gray-100 font-semibold text-gray-800">Bulletins par classe</div>
+            <table class="w-full text-sm" style="min-width:680px;">
+                <thead class="bg-slate-50 text-left text-gray-600">
+                    <tr>
+                        <th class="p-3">Classe</th><th class="p-3">Enseignant</th>
+                        <th class="p-3 text-center">Élèves</th><th class="p-3 text-center">Remplis</th>
+                        <th class="p-3 text-center">En cours</th><th class="p-3 text-center">À remplir</th>
+                        <th class="p-3">Dernière activité</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-gray-100">
+                    @forelse ($this->parClasse as $c)
+                        <tr class="hover:bg-slate-50">
+                            <td class="p-3 font-medium">{{ $c->classe }}</td>
+                            <td class="p-3 text-gray-600">{{ $c->enseignant }}</td>
+                            <td class="p-3 text-center">{{ $c->total }}</td>
+                            <td class="p-3 text-center font-semibold text-emerald-700">{{ $c->complet }}</td>
+                            <td class="p-3 text-center text-amber-700">{{ $c->en_cours }}</td>
+                            <td class="p-3 text-center text-rose-700">{{ $c->vide }}</td>
+                            <td class="p-3 text-gray-500 text-xs">{{ $c->maj?->diffForHumans() ?? '—' }}</td>
+                        </tr>
+                    @empty
+                        <tr><td colspan="7" class="p-6 text-center text-gray-500">Aucune classe.</td></tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
+
+        {{-- Historique de remplissage --}}
+        <div class="rounded-2xl bg-white shadow-sm border border-gray-100 overflow-x-auto mb-5">
+            <div class="px-4 py-3 border-b border-gray-100 font-semibold text-gray-800">Historique de remplissage</div>
+            <table class="w-full text-sm" style="min-width:640px;">
+                <thead class="bg-slate-50 text-left text-gray-600">
+                    <tr><th class="p-3">Quand</th><th class="p-3">Enseignant</th><th class="p-3">Élève</th><th class="p-3">Classe</th><th class="p-3 text-center">Avancement</th></tr>
+                </thead>
+                <tbody class="divide-y divide-gray-100">
+                    @forelse ($this->historique as $h)
+                        <tr class="hover:bg-slate-50">
+                            <td class="p-3 text-gray-600 text-xs whitespace-nowrap">{{ $h->quand?->format('d/m/Y H:i') ?? '—' }}</td>
+                            <td class="p-3">{{ $h->auteur }}</td>
+                            <td class="p-3">{{ $h->eleve }}</td>
+                            <td class="p-3 text-gray-600">{{ $h->classe }}</td>
+                            <td class="p-3 text-center text-xs text-gray-500">{{ $h->progression }}%</td>
+                        </tr>
+                    @empty
+                        <tr><td colspan="5" class="p-6 text-center text-gray-500">Aucun remplissage enregistré pour l'instant.</td></tr>
+                    @endforelse
+                </tbody>
+            </table>
         </div>
 
         {{-- Filtres --}}
