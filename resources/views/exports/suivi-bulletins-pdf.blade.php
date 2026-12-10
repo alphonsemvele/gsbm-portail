@@ -29,10 +29,10 @@
 
     <table class="cartes">
         <tr>
-            <td><div class="n">{{ $stats['total'] }}</div><div class="l">Élèves</div></td>
-            <td><div class="n" style="color:#166534">{{ $stats['complet'] }}</div><div class="l">Remplis</div></td>
-            <td><div class="n" style="color:#92400e">{{ $stats['en_cours'] }}</div><div class="l">En cours</div></td>
-            <td><div class="n" style="color:#991b1b">{{ $stats['vide'] }}</div><div class="l">À remplir</div></td>
+            <td><div class="n" style="color:#166534">{{ $stats['rempli'] }}</div><div class="l">Remplis</div></td>
+            <td><div class="n" style="color:#92400e">{{ $stats['non_rempli'] }}</div><div class="l">Non remplis</div></td>
+            <td><div class="n" style="color:#991b1b">{{ $stats['pas_commence'] }}</div><div class="l">Pas commencés</div></td>
+            <td><div class="n">{{ $stats['total'] }}</div><div class="l">Effectif</div></td>
         </tr>
     </table>
 
@@ -41,7 +41,7 @@
         <thead>
             <tr>
                 <th>Classe</th><th>Enseignant</th>
-                <th class="c">Élèves</th><th class="c">Remplis</th><th class="c">En cours</th><th class="c">À remplir</th>
+                <th class="c">Remplis</th><th class="c">Non remplis</th><th class="c">Effectif</th>
                 <th>Dernière activité</th>
             </tr>
         </thead>
@@ -50,14 +50,13 @@
                 <tr>
                     <td><strong>{{ $c->classe }}</strong></td>
                     <td>{{ $c->enseignant }}</td>
-                    <td class="c">{{ $c->total }}</td>
-                    <td class="c ok">{{ $c->complet }}</td>
-                    <td class="c mid">{{ $c->en_cours }}</td>
-                    <td class="c no">{{ $c->vide }}</td>
+                    <td class="c ok">{{ $c->rempli }}</td>
+                    <td class="c {{ $c->pas_commence > 0 ? 'no' : 'mid' }}">{{ $c->non_rempli }}@if ($c->pas_commence > 0) <span style="font-size:7px;color:#b91c1c;">(dont {{ $c->pas_commence }} pas commencé{{ $c->pas_commence > 1 ? 's' : '' }})</span>@endif</td>
+                    <td class="c">{{ $c->effectif }}</td>
                     <td>{{ $c->maj ? \Illuminate\Support\Carbon::parse($c->maj)->format('d/m/Y H:i') : '—' }}</td>
                 </tr>
             @empty
-                <tr><td colspan="7" style="text-align:center;color:#888;padding:14px;">Aucune classe.</td></tr>
+                <tr><td colspan="6" style="text-align:center;color:#888;padding:14px;">Aucune classe.</td></tr>
             @endforelse
         </tbody>
     </table>

@@ -93,30 +93,35 @@ new class extends Component {
     #[Computed]
     public function stats()
     {
-        $t = $this->base;
+        $t = $this->base->where('statut', '!=', 'na');
+        $complet = $t->where('statut', 'complet')->count();
         return [
             'total' => $t->count(),
-            'complet' => $t->where('statut', 'complet')->count(),
-            'en_cours' => $t->where('statut', 'en_cours')->count(),
-            'vide' => $t->where('statut', 'vide')->count(),
+            'rempli' => $complet,
+            'non_rempli' => $t->count() - $complet,
+            'pas_commence' => $t->where('statut', 'vide')->count(),
         ];
     }
 
-    // Bilan par classe : combien de bulletins remplis / en cours / à remplir,
-    // avec le titulaire et la dernière activité.
+    // Bilan par classe : combien de bulletins remplis / non remplis sur l'effectif,
+    // avec le titulaire et la dernière activité. « pas_commence » = pas encore touché.
     #[Computed]
     public function parClasse()
     {
-        return $this->base->groupBy('classe')->map(fn ($g) => (object) [
-            'classe' => $g->first()->classe,
-            'enseignant' => $g->first()->enseignant,
-            'section' => $g->first()->section,
-            'total' => $g->count(),
-            'complet' => $g->where('statut', 'complet')->count(),
-            'en_cours' => $g->where('statut', 'en_cours')->count(),
-            'vide' => $g->where('statut', 'vide')->count(),
-            'maj' => $g->max('maj'),
-        ])->sortBy('classe')->values();
+        return $this->base->groupBy('classe')->map(function ($g) {
+            $actifs = $g->where('statut', '!=', 'na');
+            $rempli = $actifs->where('statut', 'complet')->count();
+            return (object) [
+                'classe' => $g->first()->classe,
+                'enseignant' => $g->first()->enseignant,
+                'section' => $g->first()->section,
+                'effectif' => $actifs->count(),
+                'rempli' => $rempli,
+                'non_rempli' => $actifs->count() - $rempli,
+                'pas_commence' => $actifs->where('statut', 'vide')->count(),
+                'maj' => $g->max('maj'),
+            ];
+        })->sortBy('classe')->values();
     }
 
     // Historique : qui a rempli quoi, et quand (le plus récent d'abord).
@@ -185,9 +190,9 @@ new class extends Component {
             </div>
         </div>
 
-        {{-- Statistiques --}}
+        {{-- Statistiques : rempli / non rempli / effectif --}}
         <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-5">
-            @foreach ([['Élèves', $this->stats['total'], 'bg-gray-100 text-gray-700'], ['Complets', $this->stats['complet'], 'bg-emerald-100 text-emerald-700'], ['En cours', $this->stats['en_cours'], 'bg-amber-100 text-amber-700'], ['À remplir', $this->stats['vide'], 'bg-rose-100 text-rose-700']] as [$lib, $val, $cls])
+            @foreach ([['Bulletins remplis', $this->stats['rempli'], 'bg-emerald-100 text-emerald-700'], ['Non remplis', $this->stats['non_rempli'], 'bg-amber-100 text-amber-700'], ['Pas commencés', $this->stats['pas_commence'], 'bg-rose-100 text-rose-700'], ['Effectif', $this->stats['total'], 'bg-gray-100 text-gray-700']] as [$lib, $val, $cls])
                 <div class="rounded-xl p-4 {{ $cls }}">
                     <div class="text-2xl font-bold">{{ $val }}</div>
                     <div class="text-xs font-medium uppercase tracking-wide">{{ $lib }}</div>
@@ -202,24 +207,27 @@ new class extends Component {
                 <thead class="bg-slate-50 text-left text-gray-600">
                     <tr>
                         <th class="p-3">Classe</th><th class="p-3">Enseignant</th>
-                        <th class="p-3 text-center">Élèves</th><th class="p-3 text-center">Remplis</th>
-                        <th class="p-3 text-center">En cours</th><th class="p-3 text-center">À remplir</th>
+                        <th class="p-3 text-center">Remplis</th><th class="p-3 text-center">Non remplis</th>
+                        <th class="p-3 text-center">Effectif</th>
                         <th class="p-3">Dernière activité</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-gray-100">
                     @forelse ($this->parClasse as $c)
-                        <tr class="hover:bg-slate-50">
+                        {{-- Classe où personne n'a commencé : surlignée en rouge --}}
+                        <tr class="{{ $c->pas_commence === $c->effectif && $c->effectif > 0 ? 'bg-rose-50' : 'hover:bg-slate-50' }}">
                             <td class="p-3 font-medium">{{ $c->classe }}</td>
                             <td class="p-3 text-gray-600">{{ $c->enseignant }}</td>
-                            <td class="p-3 text-center">{{ $c->total }}</td>
-                            <td class="p-3 text-center font-semibold text-emerald-700">{{ $c->complet }}</td>
-                            <td class="p-3 text-center text-amber-700">{{ $c->en_cours }}</td>
-                            <td class="p-3 text-center text-rose-700">{{ $c->vide }}</td>
+                            <td class="p-3 text-center font-semibold text-emerald-700">{{ $c->rempli }}</td>
+                            <td class="p-3 text-center font-semibold {{ $c->pas_commence > 0 ? 'text-rose-600' : 'text-amber-700' }}">
+                                {{ $c->non_rempli }}
+                                @if ($c->pas_commence > 0)<span class="block text-[11px] font-normal text-rose-500">dont {{ $c->pas_commence }} pas commencé{{ $c->pas_commence > 1 ? 's' : '' }}</span>@endif
+                            </td>
+                            <td class="p-3 text-center text-gray-700">{{ $c->effectif }}</td>
                             <td class="p-3 text-gray-500 text-xs">{{ $c->maj?->diffForHumans() ?? '—' }}</td>
                         </tr>
                     @empty
-                        <tr><td colspan="7" class="p-6 text-center text-gray-500">Aucune classe.</td></tr>
+                        <tr><td colspan="6" class="p-6 text-center text-gray-500">Aucune classe.</td></tr>
                     @endforelse
                 </tbody>
             </table>
@@ -273,7 +281,8 @@ new class extends Component {
                 </thead>
                 <tbody class="divide-y divide-gray-100">
                     @forelse ($this->lignes as $l)
-                        <tr class="hover:bg-slate-50" wire:key="b-{{ $l->eleve_id }}">
+                        {{-- Pas encore commencé : ligne surlignée en rouge --}}
+                        <tr class="{{ $l->statut === 'vide' ? 'bg-rose-50 hover:bg-rose-100' : 'hover:bg-slate-50' }}" wire:key="b-{{ $l->eleve_id }}">
                             <td class="p-3"><div class="font-medium">{{ $l->nom }}</div><div class="font-mono text-xs text-gray-400">{{ $l->matricule }}</div></td>
                             <td class="p-3">{{ $l->classe }}</td>
                             <td class="p-3 text-gray-600">{{ $l->section }} · {{ $l->niveau }}</td>
