@@ -55,6 +55,34 @@ class ModeleBulletin
         ['6A1', '6A2', '6B'],
     ];
 
+    /**
+     * Barème du primaire anglophone NIVEAU 2 (classes 3-4) — saisi d'après le
+     * livret à jour fourni par l'établissement. Diffère du niveau 1 : C2 à 100,
+     * compétences 4A/4B (alternatives, comme 6A1/6A2), total général /340.
+     */
+    public const PRIMAIRE_COMPETENCES_N2 = [
+        ['code' => '1A', 'nom' => 'Communicate in english (40 Marks)', 'sous' => ['Oral (20 Marks)', 'Written (15 Marks)', 'Attitudes (5 Marks)']],
+        ['code' => '1B', 'nom' => 'Communicate in french (40 Marks)', 'sous' => ['Oral (20 Marks)', 'Written (15 Marks)', 'Attitudes (5 Marks)']],
+        ['code' => '1C', 'nom' => 'Communicate in one national language (20 Marks)', 'sous' => ['Oral (15 Marks)', 'Attitudes (5 Marks)']],
+        ['code' => '2A', 'nom' => 'Use basic notions in mathematics (50 Marks)', 'sous' => ['Oral (10 Marks)', 'Written (20 Marks)', 'Practical (15 Marks)', 'Attitudes (5 Marks)']],
+        ['code' => '2B', 'nom' => 'Use basic notions and technology (50 Marks)', 'sous' => ['Oral (10 Marks)', 'Written (20 Marks)', 'Practical (15 Marks)', 'Attitudes (5 Marks)']],
+        ['code' => '3A', 'nom' => 'Practise social value (20 Marks)', 'sous' => ['Oral (6 Marks)', 'Written (2 Marks)', 'Practical (2 Marks)', 'Attitudes (10 Marks)']],
+        ['code' => '3B', 'nom' => 'Practise citizenship values (20 Marks)', 'sous' => ['Oral (6 Marks)', 'Written (2 Marks)', 'Practical (2 Marks)', 'Attitudes (10 Marks)']],
+        ['code' => '4A', 'nom' => 'Demonstrate autonomy, spirit of initiative, creativity and entrepreneurship (20 Marks)', 'sous' => ['Oral (3 Marks)', 'Written (5 Marks)', 'Practical (10 Marks)', 'Attitudes (2 Marks)']],
+        ['code' => '4B', 'nom' => 'Demonstrate autonomy, spirit of initiative, creativity and entrepreneurship (20 Marks)', 'sous' => ['Oral (3 Marks)', 'Written (5 Marks)', 'Practical (10 Marks)', 'Attitudes (2 Marks)']],
+        ['code' => '5', 'nom' => 'Use basic concepts and tools of ICT (40 Marks)', 'sous' => ['Oral (5 Marks)', 'Written (10 Marks)', 'Practical (20 Marks)', 'Attitudes (5 Marks)']],
+        ['code' => '6A1', 'nom' => 'Practice physical and sport activities (20 Marks)', 'sous' => ['Oral (3 Marks)', 'Written (4 Marks)', 'Practical (10 Marks)', 'Attitudes (3 Marks)']],
+        ['code' => '6A2', 'nom' => 'Practice physical/sport — physically challenged (20 Marks)', 'sous' => ['Oral (12 Marks)', 'Written (0 Marks)', 'Practical (0 Marks)', 'Attitudes (8 Marks)']],
+        ['code' => '6B', 'nom' => 'Practice artistic activities (20 Marks)', 'sous' => ['Oral (4 Marks)', 'Written (2 Marks)', 'Practical (10 Marks)', 'Attitudes (4 Marks)']],
+    ];
+
+    /** Répartition des compétences du niveau 2 sur les pages de grille. */
+    public const PRIMAIRE_PAGES_N2 = [
+        ['1A', '1B', '1C', '2A'],
+        ['2B', '3A', '3B', '4A', '4B', '5'],
+        ['6A1', '6A2', '6B'],
+    ];
+
     /** Les niveaux/classes du primaire anglophone, tels quels dans le livret. */
     public const PRIMAIRE_NIVEAUX = [
         'LEVEL 1 CLASS ONE', 'LEVEL 1 CLASS TWO', 'LEVEL 1 CLASS ..........',
@@ -240,8 +268,9 @@ class ModeleBulletin
         foreach (self::PRIMAIRE_NIVEAUX as $i => $niveau) {
             $pref = 'pp'.$i;
             $total = self::totalPrimaireAnglophone($i);
-            foreach (self::PRIMAIRE_PAGES as $gi => $codes) {
-                $p[] = ['kind' => 'primary_grid', 'niveau' => $niveau, 'codes' => $codes, 'pref' => $pref, 'total' => $total, 'dernier' => $gi === count(self::PRIMAIRE_PAGES) - 1];
+            $grilles = self::pagesPrimaire($i);
+            foreach ($grilles as $gi => $codes) {
+                $p[] = ['kind' => 'primary_grid', 'niveau' => $niveau, 'codes' => $codes, 'pref' => $pref, 'rang' => $i, 'total' => $total, 'dernier' => $gi === count($grilles) - 1];
             }
             $p[] = ['kind' => 'primary_summary', 'niveau' => $niveau, 'pref' => $pref];
         }
@@ -507,9 +536,26 @@ class ModeleBulletin
     public static function totalPrimaireAnglophone(int $rang): int
     {
         return match (intdiv($rang, 3)) {
-            0 => 280,
-            1 => 340,
-            default => 340, // Niveau 3 : provisoire, à confirmer
+            1 => 340,       // Niveau 2 (classes 3-4)
+            default => 280, // Niveau 1, et Niveau 3 provisoire (= barème niv.1 en attendant)
+        };
+    }
+
+    /** Les compétences du primaire anglophone pour un rang de niveau donné. */
+    public static function competencesPrimaire(int $rang): array
+    {
+        return match (intdiv($rang, 3)) {
+            1 => self::PRIMAIRE_COMPETENCES_N2,  // Niveau 2 (classes 3-4)
+            default => self::PRIMAIRE_COMPETENCES, // Niveau 1 ; Niveau 3 à faire
+        };
+    }
+
+    /** La répartition des compétences sur les pages, pour un rang de niveau. */
+    public static function pagesPrimaire(int $rang): array
+    {
+        return match (intdiv($rang, 3)) {
+            1 => self::PRIMAIRE_PAGES_N2,
+            default => self::PRIMAIRE_PAGES,
         };
     }
 
@@ -538,7 +584,6 @@ class ModeleBulletin
         }
 
         $cles = [];
-        $primaire = collect(self::PRIMAIRE_COMPETENCES)->keyBy('code');
         $primaireFr = collect(self::PRIMAIRE_FR_COMPETENCES)->keyBy('code');
         $nbColPrimary = 12; // colonnes de notes (mois + totaux + annuel)
 
@@ -560,6 +605,7 @@ class ModeleBulletin
                     }
                 }
             } elseif ($kind === 'primary_grid') {
+                $primaire = collect(self::competencesPrimaire($page['rang'] ?? 0))->keyBy('code');
                 foreach ($page['codes'] as $code) {
                     $comp = $primaire[$code] ?? null;
                     if ($comp === null) {

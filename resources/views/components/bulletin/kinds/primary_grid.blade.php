@@ -2,7 +2,7 @@
 @php
     $pref = $page['pref'];
     $niveau = $page['niveau'];
-    $tous = collect(\App\Bulletins\ModeleBulletin::PRIMAIRE_COMPETENCES)->keyBy('code');
+    $tous = collect(\App\Bulletins\ModeleBulletin::competencesPrimaire($page['rang'] ?? 0))->keyBy('code');
     $codes = $page['codes'];
     // Colonnes de notes : 3 mois + total par trimestre, puis annuel.
     $colonnes = ['1', '2', '3', 'T', '4', '5', '6', 'T', '6', '7', 'T', 'An'];
