@@ -60,6 +60,11 @@ new class extends Component {
                 $type = $b?->type ?? ModeleBulletin::typePour($i->eleve, $this->annee);
                 $t = $i->classe->responsable;
 
+                // Progression recalculée en direct depuis les données saisies :
+                // la colonne stockée a pu être calculée par une ancienne formule.
+                $prog = ($b && $type) ? ModeleBulletin::progression($type, $b->grille ?? []) : 0;
+                $statut = $type ? ($prog >= 100 ? 'complet' : ($prog > 0 ? 'en_cours' : 'vide')) : 'na';
+
                 return (object) [
                     'eleve_id' => $i->eleve_id,
                     'nom' => $i->eleve->nomComplet(),
@@ -69,8 +74,8 @@ new class extends Component {
                     'section' => $i->classe->filiere?->section?->name ?? '—',
                     'niveau' => $i->classe->filiere?->name ?? '—',
                     'type' => $type,
-                    'progression' => $b?->progression ?? 0,
-                    'statut' => $b?->statut() ?? ($type ? 'vide' : 'na'),
+                    'progression' => $prog,
+                    'statut' => $statut,
                     'maj' => $b?->updated_at,
                 ];
             })
@@ -138,13 +143,14 @@ new class extends Component {
             ->map(function ($b) use ($parEleve) {
                 $l = $parEleve->get($b->eleve_id);
                 $a = $b->auteur;
+                $prog = $b->type ? ModeleBulletin::progression($b->type, $b->grille ?? []) : (int) $b->progression;
                 return (object) [
                     'quand' => $b->updated_at,
                     'auteur' => $a ? trim(($a->name ?? '').' '.($a->lastname ?? '')) : '—',
                     'eleve' => $l?->nom ?? '—',
                     'classe' => $l?->classe ?? '—',
-                    'progression' => $b->progression,
-                    'statut' => $b->statut(),
+                    'progression' => $prog,
+                    'statut' => $prog >= 100 ? 'complet' : ($prog > 0 ? 'en_cours' : 'vide'),
                 ];
             });
     }

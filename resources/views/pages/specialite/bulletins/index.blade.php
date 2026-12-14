@@ -48,13 +48,17 @@ new class extends Component {
                 $b = $bulletins->get($i->eleve_id);
                 $type = $b?->type ?? ModeleBulletin::typePour($i->eleve, $this->annee);
 
+                // Progression recalculée en direct depuis les données saisies.
+                $prog = ($b && $type) ? ModeleBulletin::progression($type, $b->grille ?? []) : 0;
+                $statut = $type ? ($prog >= 100 ? 'complet' : ($prog > 0 ? 'en_cours' : 'vide')) : 'na';
+
                 return (object) [
                     'eleve_id' => $i->eleve_id,
                     'nom' => $i->eleve->nomComplet(),
                     'matricule' => $i->eleve->matricule,
                     'type' => $type,
-                    'progression' => $b?->progression ?? 0,
-                    'statut' => $b?->statut() ?? ($type ? 'vide' : 'na'),
+                    'progression' => $prog,
+                    'statut' => $statut,
                 ];
             })
             ->when($terme !== '', fn ($c) => $c->filter(fn ($l) => str_contains(mb_strtolower($l->nom), mb_strtolower($terme)) || str_contains(mb_strtolower((string) $l->matricule), mb_strtolower($terme))))

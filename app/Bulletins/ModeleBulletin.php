@@ -513,6 +513,11 @@ class ModeleBulletin
      */
     public static function clesRemplissables(string $type): array
     {
+        static $memo = [];
+        if (isset($memo[$type])) {
+            return $memo[$type];
+        }
+
         $cles = [];
         $primaire = collect(self::PRIMAIRE_COMPETENCES)->keyBy('code');
         $primaireFr = collect(self::PRIMAIRE_FR_COMPETENCES)->keyBy('code');
@@ -572,7 +577,7 @@ class ModeleBulletin
             }
         }
 
-        return array_values(array_unique($cles));
+        return $memo[$type] = array_values(array_unique($cles));
     }
 
     /**
