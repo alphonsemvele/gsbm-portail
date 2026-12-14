@@ -87,15 +87,17 @@ new class extends Component {
         // Un bulletin validé ne se modifie plus, même depuis un onglet resté ouvert.
         abort_if($bulletin->estValide(), 403, 'Bulletin validé — modification impossible.');
 
-        $this->grille = $grille;
-        $this->progression = ModeleBulletin::progression($this->type, $grille);
+        // On NE touche PAS aux propriétés publiques ($this->grille / progression) :
+        // sinon Livewire re-render tout le composant et « fait sauter » la saisie.
+        // La saisie vit dans Alpine ; le serveur ne fait qu'enregistrer.
+        $progression = ModeleBulletin::progression($this->type, $grille);
 
         $bulletin->forceFill([
             'type' => $this->type,
             'identite' => $identite,
             'grille' => $grille,
             'observations' => $observations,
-            'progression' => $this->progression,
+            'progression' => $progression,
             'rempli_par' => auth()->id(),
         ])->save();
     }
@@ -239,8 +241,9 @@ new class extends Component {
                 <button type="button" @click="suivant()" :disabled="page===total-1" class="px-4 py-2 rounded-lg border border-gray-300 bg-white text-sm font-semibold disabled:opacity-40 hover:bg-gray-50">Suivant →</button>
             </div>
 
-            {{-- La feuille A4 courante --}}
-            <div class="px-2 sm:px-4 flex justify-center">
+            {{-- La feuille A4 courante — wire:ignore : Livewire ne remorphe jamais
+                 cette zone (saisie gérée par Alpine), pour que ça ne « saute » pas. --}}
+            <div class="px-2 sm:px-4 flex justify-center" wire:ignore>
                 @foreach ($pages as $i => $page)
                     <template x-if="page === {{ $i }}">
                         <div class="feuille-a4">
