@@ -503,24 +503,70 @@ class ModeleBulletin
         };
     }
 
-    /** Toutes les clés de cases « à visages » (pour estimer l'avancement). */
-    public static function clesVisages(string $type): array
+    /**
+     * Toutes les clés des cases remplissables d'un livret (visages ET notes du
+     * primaire), telles que les composants les écrivent dans `grille`. On
+     * parcourt le livret réellement rendu (pagesHybride), pour que les clés
+     * collent exactement à ce que l'enseignant remplit.
+     *
+     * @return array<int,string>
+     */
+    public static function clesRemplissables(string $type): array
     {
         $cles = [];
-        foreach (self::pages($type) as $page) {
-            if (($page['kind'] ?? '') !== 'grille_visages') {
-                continue;
-            }
-            $comps = self::competences($page['competences']);
-            $pref = $page['pref'];
-            foreach (range(1, 8) as $m) {
-                $cles[] = "$pref.appreciation.$m";
-            }
-            foreach ($comps as $ci => $comp) {
-                $cid = $comp['code'] ?? $ci;
-                foreach ($comp['sous'] as $si => $sous) {
-                    foreach (range(1, 8) as $m) {
-                        $cles[] = "$pref.c$cid.s$si.$m";
+        $primaire = collect(self::PRIMAIRE_COMPETENCES)->keyBy('code');
+        $primaireFr = collect(self::PRIMAIRE_FR_COMPETENCES)->keyBy('code');
+        $nbColPrimary = 12; // colonnes de notes (mois + totaux + annuel)
+
+        foreach (self::pagesHybride($type) as $page) {
+            $kind = $page['kind'] ?? '';
+            $pref = $page['pref'] ?? null;
+
+            if ($kind === 'grille_visages') {
+                $comps = self::competences($page['competences']);
+                foreach (range(1, 8) as $m) {
+                    $cles[] = "$pref.appreciation.$m";
+                }
+                foreach ($comps as $ci => $comp) {
+                    $cid = $comp['code'] ?? $ci;
+                    foreach ($comp['sous'] as $si => $sous) {
+                        foreach (range(1, 8) as $m) {
+                            $cles[] = "$pref.c$cid.s$si.$m";
+                        }
+                    }
+                }
+            } elseif ($kind === 'primary_grid') {
+                foreach ($page['codes'] as $code) {
+                    $comp = $primaire[$code] ?? null;
+                    if ($comp === null) {
+                        continue;
+                    }
+                    foreach (array_keys($comp['sous']) as $si) {
+                        for ($ki = 0; $ki < $nbColPrimary; $ki++) {
+                            $cles[] = "$pref.$code.$si.k$ki";
+                        }
+                    }
+                    for ($ki = 0; $ki < $nbColPrimary; $ki++) {
+                        $cles[] = "$pref.$code.total.k$ki";
+                    }
+                    $cles[] = "$pref.$code.app";
+                }
+            } elseif ($kind === 'primaire_fr_grid') {
+                foreach ($page['codes'] as $code) {
+                    $comp = $primaireFr[$code] ?? null;
+                    if ($comp === null) {
+                        continue;
+                    }
+                    foreach (array_keys($comp['lignes']) as $li) {
+                        foreach (range(1, 8) as $u) {
+                            $cles[] = "$pref.$code.l$li.u$u.n";
+                            $cles[] = "$pref.$code.l$li.u$u.c";
+                        }
+                    }
+                    foreach (range(1, 8) as $u) {
+                        $cles[] = "$pref.$code.tot.u$u.n";
+                        $cles[] = "$pref.$code.tot.u$u.c";
+                        $cles[] = "$pref.$code.cote.u$u";
                     }
                 }
             }
@@ -529,20 +575,41 @@ class ModeleBulletin
         return array_values(array_unique($cles));
     }
 
-    /** Avancement 0-100 : part des cases « à visages » renseignées (repère simple). */
+    /**
+     * Avancement 0-100. Le livret est générique (tous les niveaux) : on ne
+     * compte QUE les niveaux (préfixes) déjà entamés, pour qu'un enseignant qui
+     * remplit sa classe atteigne 100 % sans être pénalisé par les pages
+     * vierges des autres classes.
+     */
     public static function progression(string $type, array $grille): int
     {
-        $cles = self::clesVisages($type);
+        $cles = self::clesRemplissables($type);
         if (empty($cles)) {
             return 0;
         }
-        $n = 0;
+
+        // Regrouper les clés par préfixe (le niveau/la grille).
+        $parPref = [];
         foreach ($cles as $c) {
-            if (! empty($grille[$c] ?? null)) {
-                $n++;
+            $pref = strstr($c, '.', true) ?: $c;
+            $parPref[$pref][] = $c;
+        }
+
+        $num = 0;
+        $den = 0;
+        foreach ($parPref as $keys) {
+            $remplis = 0;
+            foreach ($keys as $k) {
+                if (! empty($grille[$k] ?? null)) {
+                    $remplis++;
+                }
+            }
+            if ($remplis > 0) {            // niveau entamé : il compte
+                $num += $remplis;
+                $den += count($keys);
             }
         }
 
-        return (int) round($n / count($cles) * 100);
+        return $den > 0 ? (int) round($num / $den * 100) : 0;
     }
 }

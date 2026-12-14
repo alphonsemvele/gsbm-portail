@@ -15,7 +15,7 @@
 <div class="text-[10px] mb-2">Nom de l'enseignant : <span class="font-semibold">{{ $valeurs['enseignant'] ?? '' }}</span></div>
 
 <div class="overflow-x-auto">
-<table class="border-collapse text-[8px]" style="min-width:720px;width:100%;">
+<table class="border-collapse text-[10px]" style="min-width:720px;width:100%;">
     @foreach ($codes as $code)
         @php($comp = $tous[$code])
         @php($nl = count($comp['lignes']))
@@ -41,21 +41,21 @@
                 <tr>
                     <td class="p-1 whitespace-nowrap">{{ $ligne }}</td>
                     @foreach ($ua as $u)
-                        <td class="p-0"><input type="text" x-model="grille['{{ $pref }}.{{ $code }}.l{{ $li }}.u{{ $u }}.n']" @input="touche()" :disabled="!peut" class="w-6 h-4 text-center border-0 bg-transparent p-0 text-[8px]"></td>
-                        <td class="p-0"><input type="text" x-model="grille['{{ $pref }}.{{ $code }}.l{{ $li }}.u{{ $u }}.c']" @input="touche()" :disabled="!peut" class="w-6 h-4 text-center border-0 bg-transparent p-0 text-[8px]"></td>
+                        <td class="p-0"><input type="text" x-model="grille['{{ $pref }}.{{ $code }}.l{{ $li }}.u{{ $u }}.n']" @input="touche()" :disabled="!peut" class="w-8 h-6 text-center border-0 bg-transparent p-0 text-[11px]"></td>
+                        <td class="p-0"><input type="text" x-model="grille['{{ $pref }}.{{ $code }}.l{{ $li }}.u{{ $u }}.c']" @input="touche()" :disabled="!peut" class="w-8 h-6 text-center border-0 bg-transparent p-0 text-[11px]"></td>
                     @endforeach
                 </tr>
             @endforeach
             <tr class="font-semibold">
                 <td class="p-1">TOTAL</td>
                 @foreach ($ua as $u)
-                    <td class="p-0"><input type="text" x-model="grille['{{ $pref }}.{{ $code }}.tot.u{{ $u }}.n']" @input="touche()" :disabled="!peut" class="w-6 h-4 text-center border-0 bg-transparent p-0 text-[8px] font-semibold"></td>
-                    <td class="p-0"><input type="text" x-model="grille['{{ $pref }}.{{ $code }}.tot.u{{ $u }}.c']" @input="touche()" :disabled="!peut" class="w-6 h-4 text-center border-0 bg-transparent p-0 text-[8px] font-semibold"></td>
+                    <td class="p-0"><input type="text" x-model="grille['{{ $pref }}.{{ $code }}.tot.u{{ $u }}.n']" @input="touche()" :disabled="!peut" class="w-8 h-6 text-center border-0 bg-transparent p-0 text-[11px] font-semibold"></td>
+                    <td class="p-0"><input type="text" x-model="grille['{{ $pref }}.{{ $code }}.tot.u{{ $u }}.c']" @input="touche()" :disabled="!peut" class="w-8 h-6 text-center border-0 bg-transparent p-0 text-[11px] font-semibold"></td>
                 @endforeach
             </tr>
             <tr class="font-semibold">
                 <td class="p-1">COTE</td>
-                @foreach ($ua as $u)<td class="p-0" colspan="2"><input type="text" x-model="grille['{{ $pref }}.{{ $code }}.cote.u{{ $u }}']" @input="touche()" :disabled="!peut" class="w-full h-4 text-center border-0 bg-transparent p-0 text-[8px]"></td>@endforeach
+                @foreach ($ua as $u)<td class="p-0" colspan="2"><input type="text" x-model="grille['{{ $pref }}.{{ $code }}.cote.u{{ $u }}']" @input="touche()" :disabled="!peut" class="w-full h-6 text-center border-0 bg-transparent p-0 text-[11px]"></td>@endforeach
             </tr>
         </tbody>
         <tbody><tr><td colspan="15" class="h-1 border-0"></td></tr></tbody>

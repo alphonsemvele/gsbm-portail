@@ -16,7 +16,7 @@
 <div class="text-xs mb-3">CLASS TEACHER : <span class="font-semibold border-b border-gray-400">{{ $valeurs['enseignant'] ?? '' }}</span></div>
 
 <div class="overflow-x-auto">
-<table class="border-collapse text-[9px] w-full" style="min-width: 720px;">
+<table class="border-collapse text-[10px] w-full" style="min-width: 760px;">
     @foreach ($codes as $code)
         @php($comp = $tous[$code])
         <tbody class="align-middle">
@@ -33,7 +33,7 @@
             </tr>
             <tr class="bg-slate-50 text-center">
                 <td class="border border-gray-400 p-1">Month</td>
-                @foreach ($colonnes as $c)@if($c!=='An')<td class="border border-gray-400 p-1 w-7">{{ $c }}</td>@endif @endforeach
+                @foreach ($colonnes as $c)@if($c!=='An')<td class="border border-gray-400 p-1 w-8">{{ $c }}</td>@endif @endforeach
                 @foreach ($notes as $n)<td class="border border-gray-400 p-1 w-6 font-semibold">{{ $n }}</td>@endforeach
             </tr>
             {{-- Sous-domaines : saisie des notes (MK) --}}
@@ -42,7 +42,7 @@
                     <td class="border border-gray-400 p-1 whitespace-nowrap">{{ $sous }}</td>
                     @foreach ($colonnes as $ki => $c)
                         <td class="border border-gray-400 p-0">
-                            <input type="text" x-model="grille['{{ $pref }}.{{ $code }}.{{ $si }}.k{{ $ki }}']" @input="touche()" :disabled="!peut" class="w-7 h-5 text-center border-0 bg-transparent p-0 text-[9px]">
+                            <input type="text" x-model="grille['{{ $pref }}.{{ $code }}.{{ $si }}.k{{ $ki }}']" @input="touche()" :disabled="!peut" class="w-8 h-6 text-center border-0 bg-transparent p-0 text-[12px]">
                         </td>
                     @endforeach
                     @if ($si === 0)
@@ -58,7 +58,7 @@
             <tr>
                 <td class="border border-gray-400 p-1 font-semibold">Total</td>
                 @foreach ($colonnes as $ki => $c)
-                    <td class="border border-gray-400 p-0"><input type="text" x-model="grille['{{ $pref }}.{{ $code }}.total.k{{ $ki }}']" @input="touche()" :disabled="!peut" class="w-7 h-5 text-center border-0 bg-transparent p-0 text-[9px] font-semibold"></td>
+                    <td class="border border-gray-400 p-0"><input type="text" x-model="grille['{{ $pref }}.{{ $code }}.total.k{{ $ki }}']" @input="touche()" :disabled="!peut" class="w-8 h-6 text-center border-0 bg-transparent p-0 text-[12px] font-semibold"></td>
                 @endforeach
             </tr>
             <tr>
