@@ -3,7 +3,7 @@
     $pref = $page['pref'];
     $niveau = $page['niveau'];
     $codes = $page['codes'];
-    $tous = collect(\App\Bulletins\ModeleBulletin::PRIMAIRE_FR_COMPETENCES)->keyBy('code');
+    $tous = collect(\App\Bulletins\ModeleBulletin::competencesPrimaireFr($page['rang'] ?? 0))->keyBy('code');
     $ua = range(1, 8); // UA1..UA8
 @endphp
 
