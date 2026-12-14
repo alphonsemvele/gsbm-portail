@@ -103,7 +103,7 @@ new class extends Component {
     }
 
     /** L'admin verrouille le bulletin : l'enseignant passe en lecture seule. */
-    public function valider()
+    public function valider(): void
     {
         abort_unless($this->estAdmin, 403);
 
@@ -114,18 +114,23 @@ new class extends Component {
             'valide_par' => auth()->id(),
         ])->save();
 
-        return redirect()->route('bulletin.remplir', ['eleveId' => $this->eleveId]);
+        // Mise à jour sur place (pas de rechargement → pas de saut de page).
+        $this->verrouille = true;
+        $this->peutModifier = false;
+        $this->dispatch('verrou-change', peut: false);
     }
 
     /** L'admin rouvre le bulletin : l'enseignant peut de nouveau le remplir. */
-    public function rouvrir()
+    public function rouvrir(): void
     {
         abort_unless($this->estAdmin, 403);
 
         $bulletin = Bulletin::where(['eleve_id' => $this->eleveId, 'annee_scolaire' => $this->annee])->first();
         $bulletin?->forceFill(['valide_le' => null, 'valide_par' => null])->save();
 
-        return redirect()->route('bulletin.remplir', ['eleveId' => $this->eleveId]);
+        $this->verrouille = false;
+        $this->peutModifier = true;
+        $this->dispatch('verrou-change', peut: true);
     }
 
     public function retour(): string
@@ -202,7 +207,7 @@ new class extends Component {
                     .then(() => { this.enEnvoi = false; this.sauvegarde = true; this.modif = false; try { localStorage.setItem(this.cle, JSON.stringify({ dirty: false })); } catch (e) {} setTimeout(() => this.sauvegarde = false, 2500); })
                     .catch(() => { this.enEnvoi = false; this.erreur = true; }); // données gardées en local
             },
-        }">
+        }" @verrou-change.window="peut = $event.detail.peut">
 
             {{-- Barre d'action --}}
             <div class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-gray-200 px-3 sm:px-5 py-2.5 flex flex-wrap items-center gap-3 shadow-sm">
