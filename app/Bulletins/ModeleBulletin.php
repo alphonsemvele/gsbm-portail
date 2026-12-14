@@ -239,8 +239,9 @@ class ModeleBulletin
         $p[] = ['img' => 'ang/p-12.jpg'];   // Note to teachers
         foreach (self::PRIMAIRE_NIVEAUX as $i => $niveau) {
             $pref = 'pp'.$i;
+            $total = self::totalPrimaireAnglophone($i);
             foreach (self::PRIMAIRE_PAGES as $gi => $codes) {
-                $p[] = ['kind' => 'primary_grid', 'niveau' => $niveau, 'codes' => $codes, 'pref' => $pref, 'dernier' => $gi === count(self::PRIMAIRE_PAGES) - 1];
+                $p[] = ['kind' => 'primary_grid', 'niveau' => $niveau, 'codes' => $codes, 'pref' => $pref, 'total' => $total, 'dernier' => $gi === count(self::PRIMAIRE_PAGES) - 1];
             }
             $p[] = ['kind' => 'primary_summary', 'niveau' => $niveau, 'pref' => $pref];
         }
@@ -492,6 +493,24 @@ class ModeleBulletin
         $p[] = ['kind' => 'back_cover'];
 
         return $p;
+    }
+
+    /**
+     * Total général (dénominateur « General / X ») du primaire anglophone,
+     * par rang de niveau. Le barème change selon le niveau :
+     *   indices 0-2 = Niveau 1 (classes 1-2)  → 280
+     *   indices 3-5 = Niveau 2 (classes 3-4)  → 340
+     *   indices 6-8 = Niveau 3 (classes 5-6)  → à confirmer
+     * (Le PDF officiel est incohérent — récap figé à /280 partout — ces valeurs
+     * viennent du barème réel communiqué par l'établissement.)
+     */
+    public static function totalPrimaireAnglophone(int $rang): int
+    {
+        return match (intdiv($rang, 3)) {
+            0 => 280,
+            1 => 340,
+            default => 340, // Niveau 3 : provisoire, à confirmer
+        };
     }
 
     public static function competences(string $jeu): array
