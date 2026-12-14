@@ -118,17 +118,51 @@ new class extends Component {
         <div x-cloak x-data="{
             page: 0,
             total: {{ count($pages) }},
+            cle: 'gsbm-bulletin-{{ $eleveId }}-{{ $annee }}',
             identite: @js((object) $identite),
             grille: @js((object) $grille),
             observations: @js((object) $observations),
             peut: @js($peutModifier),
-            enEnvoi: false, sauvegarde: false, minuteur: null,
+            enEnvoi: false, sauvegarde: false, modif: false, erreur: false, minuteur: null,
+            init() {
+                // Reprend un brouillon local non enregistré (coupure réseau, onglet fermé…).
+                try {
+                    const brut = localStorage.getItem(this.cle);
+                    if (brut) {
+                        const d = JSON.parse(brut);
+                        if (d && d.dirty) {
+                            if (d.identite) this.identite = d.identite;
+                            if (d.grille) this.grille = d.grille;
+                            if (d.observations) this.observations = d.observations;
+                            this.modif = true;
+                        }
+                    }
+                } catch (e) {}
+                // Réessaie d'enregistrer dès que la connexion revient.
+                window.addEventListener('online', () => { if (this.modif && this.peut) this.sauver(); });
+                // Évite de quitter avec des modifications non enregistrées.
+                window.addEventListener('beforeunload', (e) => { if (this.modif) { e.preventDefault(); e.returnValue = ''; } });
+            },
             suivant() { if (this.page < this.total - 1) { this.page++; this.haut(); } },
             precedent() { if (this.page > 0) { this.page--; this.haut(); } },
             haut() { window.scrollTo({ top: 0, behavior: 'instant' }); },
             set(cle, val) { if (!this.peut) return; this.grille[cle] = (this.grille[cle] === val ? '' : val); this.touche(); },
-            touche() { this.sauvegarde = false; this.modif = true; },
-            sauver() { if (!this.peut || this.enEnvoi) return; clearTimeout(this.minuteur); this.enEnvoi = true; $wire.enregistrer(this.identite, this.grille, this.observations).then(() => { this.enEnvoi = false; this.sauvegarde = true; setTimeout(() => this.sauvegarde = false, 2000); }).catch(() => { this.enEnvoi = false; }); },
+            touche() {
+                this.sauvegarde = false; this.modif = true; this.persiste();
+                // Sauvegarde automatique 4 s après la dernière saisie (si en ligne).
+                clearTimeout(this.minuteur);
+                this.minuteur = setTimeout(() => { if (this.modif && this.peut && navigator.onLine) this.sauver(); }, 4000);
+            },
+            persiste() {
+                try { localStorage.setItem(this.cle, JSON.stringify({ dirty: true, identite: this.identite, grille: this.grille, observations: this.observations, t: Date.now() })); } catch (e) {}
+            },
+            sauver() {
+                if (!this.peut || this.enEnvoi) return;
+                clearTimeout(this.minuteur); this.enEnvoi = true; this.erreur = false;
+                $wire.enregistrer(this.identite, this.grille, this.observations)
+                    .then(() => { this.enEnvoi = false; this.sauvegarde = true; this.modif = false; try { localStorage.setItem(this.cle, JSON.stringify({ dirty: false })); } catch (e) {} setTimeout(() => this.sauvegarde = false, 2500); })
+                    .catch(() => { this.enEnvoi = false; this.erreur = true; }); // données gardées en local
+            },
         }">
 
             {{-- Barre d'action --}}
@@ -139,11 +173,13 @@ new class extends Component {
                     <div class="text-xs text-gray-500">{{ $classeNom }} · {{ \App\Bulletins\ModeleBulletin::libelleType($type) }}</div>
                 </div>
                 @if ($peutModifier)
-                    <button type="button" @click="sauver()" class="px-4 py-2 rounded-lg text-white text-sm font-semibold" :class="enEnvoi ? 'bg-emerald-400' : 'bg-emerald-600 hover:bg-emerald-700'" :disabled="enEnvoi">
-                        <span x-show="!enEnvoi">Enregistrer</span><span x-show="enEnvoi">…</span>
+                    <button type="button" @click="sauver()" class="px-4 py-2 rounded-lg text-white text-sm font-semibold" :class="enEnvoi ? 'bg-emerald-400' : (erreur ? 'bg-rose-600 hover:bg-rose-700' : 'bg-emerald-600 hover:bg-emerald-700')" :disabled="enEnvoi">
+                        <span x-show="!enEnvoi" x-text="erreur ? 'Réessayer' : 'Enregistrer'"></span><span x-show="enEnvoi">…</span>
                     </button>
+                    <span x-show="sauvegarde" x-transition.opacity class="text-xs font-medium text-emerald-600">✓ enregistré</span>
+                    <span x-show="modif && !enEnvoi && !sauvegarde && !erreur" class="text-xs font-medium text-amber-600">● non enregistré</span>
+                    <span x-show="erreur" class="text-xs font-medium text-rose-600">⚠ connexion perdue — vos notes sont gardées, cliquez Réessayer</span>
                 @endif
-                <span x-show="sauvegarde" x-transition.opacity class="text-xs font-medium text-emerald-600">✓ enregistré</span>
             </div>
 
             {{-- Navigation haut --}}
