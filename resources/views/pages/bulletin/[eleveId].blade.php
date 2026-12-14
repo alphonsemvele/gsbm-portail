@@ -21,6 +21,8 @@ new class extends Component {
     public array $observations = [];
     public int $progression = 0;
     public bool $peutModifier = false;
+    public bool $estAdmin = false;
+    public bool $verrouille = false;
     public string $classeNom = '';
 
     #[Computed]
@@ -46,13 +48,19 @@ new class extends Component {
         $estAdmin = $u->aLeRole('admin');
         $estTitulaire = $u->aLeRole('enseignant') && $classeId && (int) $u->specialite_id === (int) $classeId;
         abort_unless($estAdmin || $estTitulaire, 403, "Ce bulletin n'est pas de votre ressort.");
-        $this->peutModifier = $estAdmin || $estTitulaire;
+        $this->estAdmin = $estAdmin;
+        $peutBase = $estAdmin || $estTitulaire;
 
         $bulletin = Bulletin::pour($eleve, $this->annee);
         $this->type = $bulletin?->type;
         if (! $bulletin || ! ModeleBulletin::existe((string) $this->type)) {
+            $this->peutModifier = $peutBase;
             return;
         }
+
+        // Validé par l'admin → lecture seule pour tout le monde (l'admin rouvre).
+        $this->verrouille = $bulletin->estValide();
+        $this->peutModifier = $peutBase && ! $this->verrouille;
 
         $this->pages = ModeleBulletin::pagesHybride($this->type);
         $this->identite = $bulletin->identite ?? [];
@@ -75,10 +83,13 @@ new class extends Component {
     {
         abort_unless($this->peutModifier && $this->pages, 403);
 
+        $bulletin = Bulletin::firstOrNew(['eleve_id' => $this->eleveId, 'annee_scolaire' => $this->annee]);
+        // Un bulletin validé ne se modifie plus, même depuis un onglet resté ouvert.
+        abort_if($bulletin->estValide(), 403, 'Bulletin validé — modification impossible.');
+
         $this->grille = $grille;
         $this->progression = ModeleBulletin::progression($this->type, $grille);
 
-        $bulletin = Bulletin::firstOrNew(['eleve_id' => $this->eleveId, 'annee_scolaire' => $this->annee]);
         $bulletin->forceFill([
             'type' => $this->type,
             'identite' => $identite,
@@ -87,6 +98,32 @@ new class extends Component {
             'progression' => $this->progression,
             'rempli_par' => auth()->id(),
         ])->save();
+    }
+
+    /** L'admin verrouille le bulletin : l'enseignant passe en lecture seule. */
+    public function valider()
+    {
+        abort_unless($this->estAdmin, 403);
+
+        $bulletin = Bulletin::firstOrNew(['eleve_id' => $this->eleveId, 'annee_scolaire' => $this->annee]);
+        $bulletin->forceFill([
+            'type' => $this->type ?? $bulletin->type,
+            'valide_le' => now(),
+            'valide_par' => auth()->id(),
+        ])->save();
+
+        return redirect()->route('bulletin.remplir', ['eleveId' => $this->eleveId]);
+    }
+
+    /** L'admin rouvre le bulletin : l'enseignant peut de nouveau le remplir. */
+    public function rouvrir()
+    {
+        abort_unless($this->estAdmin, 403);
+
+        $bulletin = Bulletin::where(['eleve_id' => $this->eleveId, 'annee_scolaire' => $this->annee])->first();
+        $bulletin?->forceFill(['valide_le' => null, 'valide_par' => null])->save();
+
+        return redirect()->route('bulletin.remplir', ['eleveId' => $this->eleveId]);
     }
 
     public function retour(): string
@@ -180,7 +217,20 @@ new class extends Component {
                     <span x-show="modif && !enEnvoi && !sauvegarde && !erreur" class="text-xs font-medium text-amber-600">● non enregistré</span>
                     <span x-show="erreur" class="text-xs font-medium text-rose-600">⚠ connexion perdue — vos notes sont gardées, cliquez Réessayer</span>
                 @endif
+                @if ($estAdmin)
+                    @if ($verrouille)
+                        <button type="button" wire:click="rouvrir" wire:confirm="Rouvrir ce bulletin ? L'enseignant pourra de nouveau le modifier." class="px-4 py-2 rounded-lg bg-amber-500 hover:bg-amber-600 text-white text-sm font-semibold">🔓 Rouvrir</button>
+                    @else
+                        <button type="button" wire:click="valider" wire:confirm="Valider ce bulletin ? L'enseignant ne pourra plus le modifier (lecture seule)." class="px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold">🔒 Valider</button>
+                    @endif
+                @endif
             </div>
+
+            @if ($verrouille)
+                <div class="bg-amber-50 border-b border-amber-200 text-amber-800 text-sm text-center py-2 px-3">
+                    🔒 Bulletin <strong>validé</strong> — lecture seule.@if ($estAdmin) Cliquez « Rouvrir » pour autoriser à nouveau la saisie.@endif
+                </div>
+            @endif
 
             {{-- Navigation haut --}}
             <div class="flex items-center justify-center gap-4 py-3 px-3">

@@ -13,6 +13,7 @@ class Bulletin extends Model
         'eleve_id', 'annee_scolaire', 'type',
         'identite', 'grille', 'observations',
         'progression', 'rempli_par',
+        'valide_le', 'valide_par',
     ];
 
     protected $casts = [
@@ -20,7 +21,19 @@ class Bulletin extends Model
         'grille' => 'array',
         'observations' => 'array',
         'progression' => 'integer',
+        'valide_le' => 'datetime',
     ];
+
+    /** Validé par l'admin → l'enseignant ne peut plus modifier (lecture seule). */
+    public function estValide(): bool
+    {
+        return $this->valide_le !== null;
+    }
+
+    public function validateur(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'valide_par');
+    }
 
     public function eleve(): BelongsTo
     {
