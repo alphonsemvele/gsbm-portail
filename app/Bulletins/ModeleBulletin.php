@@ -91,27 +91,37 @@ class ModeleBulletin
         'Niveau III — Classe : CM1', 'Niveau III — Classe : CM2',
     ];
 
-    /** Compétences de la grille maternelle (à visages) — francophone. */
+    /**
+     * Compétences de la grille maternelle (à visages) — francophone.
+     *
+     * « code » = identifiant STABLE de la compétence : c'est lui, et non la
+     * position dans la liste, qui sert de clé de stockage des visages. On peut
+     * donc réordonner la liste ou en insérer (Conte, Poésie…) sans décaler les
+     * bulletins déjà saisis. Tout nouveau code doit être unique et jamais
+     * réutilisé. Codes 0–18 : l'ordre d'origine ; 19+ : ajouts.
+     */
     public const MATERNELLE_COMPETENCES = [
-        ['nom' => 'Language', 'sous' => ['Oral', 'Ecrit', 'Pratique', 'Savoir être']],
-        ['nom' => 'Initiation à la lecture / écriture (graphique)', 'sous' => ['Oral', 'Ecrit', 'Pratique', 'Savoir-Être']],
-        ['nom' => 'Expression gestuelle', 'sous' => ['Oral', 'Pratique', 'Savoir-Être']],
-        ['nom' => 'English', 'sous' => ['Oral', 'Pratique', 'Savoir-Être']],
-        ['nom' => 'Langue Nationales', 'sous' => ['Oral', 'Pratique', 'Savoir-Être']],
-        ['nom' => 'Mathématiques', 'sous' => ['Oral', 'Pratique', 'Savoir-Être']],
-        ['nom' => 'TIC', 'sous' => ['Oral', 'Pratique', 'Savoir-Être']],
-        ['nom' => 'Education sensirielle et perceptive', 'sous' => ['Oral', 'Pratique', 'Savoir-Être']],
-        ['nom' => 'Sciences et technologie', 'sous' => ['Oral', 'Pratique', 'Savoir-Être']],
-        ['nom' => 'Activités agro-pastorales', 'sous' => ['Oral', 'Pratique', 'Savoir-Être']],
-        ['nom' => 'Education civique et morale', 'sous' => ['Oral', 'Pratique', 'Savoir-Être']],
-        ['nom' => 'Education à l’environnement', 'sous' => ['Oral', 'Pratique', 'Savoir-Être']],
-        ['nom' => 'Education à la sécurité', 'sous' => ['Oral', 'Pratique', 'Savoir-Être']],
-        ['nom' => 'Education à la santé et à la nutrition', 'sous' => ['Oral', 'Pratique', 'Savoir-Être']],
-        ['nom' => 'Dessin et coloriage', 'sous' => ['Oral', 'Pratique', 'Savoir-Être']],
-        ['nom' => 'Peinture', 'sous' => ['Oral', 'Pratique', 'Savoir-Être']],
-        ['nom' => 'Activités manuelles', 'sous' => ['Oral', 'Pratique', 'Savoir-Être']],
-        ['nom' => 'Musique, chant, danse', 'sous' => ['Oral', 'Pratique', 'Savoir-Être']],
-        ['nom' => 'Motricité générale', 'sous' => ['Oral', 'Pratique', 'Savoir-Être']],
+        ['code' => 0, 'nom' => 'Language', 'sous' => ['Oral', 'Ecrit', 'Pratique', 'Savoir être']],
+        ['code' => 19, 'nom' => 'Conte', 'sous' => ['Oral', 'Ecrit', 'Pratique', 'Savoir-Être']],
+        ['code' => 20, 'nom' => 'Poésie / Comptine', 'sous' => ['Oral', 'Pratique', 'Savoir-Être']],
+        ['code' => 1, 'nom' => 'Initiation à la lecture / écriture (graphique)', 'sous' => ['Oral', 'Ecrit', 'Pratique', 'Savoir-Être']],
+        ['code' => 2, 'nom' => 'Expression gestuelle', 'sous' => ['Oral', 'Pratique', 'Savoir-Être']],
+        ['code' => 3, 'nom' => 'English', 'sous' => ['Oral', 'Pratique', 'Savoir-Être']],
+        ['code' => 4, 'nom' => 'Langue Nationales', 'sous' => ['Oral', 'Pratique', 'Savoir-Être']],
+        ['code' => 5, 'nom' => 'Mathématiques', 'sous' => ['Oral', 'Pratique', 'Savoir-Être']],
+        ['code' => 6, 'nom' => 'TIC', 'sous' => ['Oral', 'Pratique', 'Savoir-Être']],
+        ['code' => 7, 'nom' => 'Education sensirielle et perceptive', 'sous' => ['Oral', 'Pratique', 'Savoir-Être']],
+        ['code' => 8, 'nom' => 'Sciences et technologie', 'sous' => ['Oral', 'Pratique', 'Savoir-Être']],
+        ['code' => 9, 'nom' => 'Activités agro-pastorales', 'sous' => ['Oral', 'Pratique', 'Savoir-Être']],
+        ['code' => 10, 'nom' => 'Education civique et morale', 'sous' => ['Oral', 'Pratique', 'Savoir-Être']],
+        ['code' => 11, 'nom' => 'Education à l’environnement', 'sous' => ['Oral', 'Pratique', 'Savoir-Être']],
+        ['code' => 12, 'nom' => 'Education à la sécurité', 'sous' => ['Oral', 'Pratique', 'Savoir-Être']],
+        ['code' => 13, 'nom' => 'Education à la santé et à la nutrition', 'sous' => ['Oral', 'Pratique', 'Savoir-Être']],
+        ['code' => 14, 'nom' => 'Dessin et coloriage', 'sous' => ['Oral', 'Pratique', 'Savoir-Être']],
+        ['code' => 15, 'nom' => 'Peinture', 'sous' => ['Oral', 'Pratique', 'Savoir-Être']],
+        ['code' => 16, 'nom' => 'Activités manuelles', 'sous' => ['Oral', 'Pratique', 'Savoir-Être']],
+        ['code' => 17, 'nom' => 'Musique, chant, danse', 'sous' => ['Oral', 'Pratique', 'Savoir-Être']],
+        ['code' => 18, 'nom' => 'Motricité générale', 'sous' => ['Oral', 'Pratique', 'Savoir-Être']],
     ];
 
     /** Compétences de la grille maternelle anglophone (à visages). */
@@ -507,9 +517,10 @@ class ModeleBulletin
                 $cles[] = "$pref.appreciation.$m";
             }
             foreach ($comps as $ci => $comp) {
+                $cid = $comp['code'] ?? $ci;
                 foreach ($comp['sous'] as $si => $sous) {
                     foreach (range(1, 8) as $m) {
-                        $cles[] = "$pref.c$ci.s$si.$m";
+                        $cles[] = "$pref.c$cid.s$si.$m";
                     }
                 }
             }

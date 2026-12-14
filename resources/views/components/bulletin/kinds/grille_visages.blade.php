@@ -69,12 +69,13 @@
         @endif
         @foreach ($indices as $ci)
             @php($comp = $comps[$ci])
+            @php($cid = $comp['code'] ?? $ci)
             @foreach ($comp['sous'] as $si => $sous)
                 <tr>
                     @if ($si === 0)<td rowspan="{{ count($comp['sous']) }}" class="lbl" style="vertical-align:top;font-weight:600;">{{ $comp['nom'] }}</td>@endif
                     <td class="lbl" style="white-space:nowrap;">{{ $sous }}</td>
                     @foreach (range(1,8) as $m)
-                        @php($k = "$pref.c$ci.s$si.$m")
+                        @php($k = "$pref.c$cid.s$si.$m")
                         <td class="cel"><div class="vwrap">@foreach ($svg as $code => $markup)<span class="vis" @click="set('{{ $k }}','{{ $code }}')" :class="grille['{{ $k }}']==='{{ $code }}' ? 'on-{{ $code }}' : ''">{!! $markup !!}</span>@endforeach</div></td>
                     @endforeach
                 </tr>
