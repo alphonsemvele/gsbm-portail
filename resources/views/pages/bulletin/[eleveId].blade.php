@@ -210,7 +210,7 @@ new class extends Component {
             .gv .cel { height: 15px; }
             .gv .vwrap { display: flex; align-items: center; justify-content: space-around; height: 100%; }
             .gv .vis { cursor: pointer; width: 13px; height: 13px; flex: 0 0 auto; color: #cfcfcf; border-radius: 50%; }
-            .gv .vis.on-SA { color: #1e3a8a; }
+            .gv .vis.on-SA { color: #16a34a; }
             .gv .vis.on-SPA { color: #ca8a04; }
             .gv .vis.on-SNA { color: #dc2626; }
             .gv .vis:hover { background: #eef2ff; }

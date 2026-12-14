@@ -84,4 +84,4 @@
     </tbody>
 </table>
 </div>
-<p class="mt-1 text-gray-500" style="font-size:8px;">Cliquez un visage pour l'entourer : <span style="color:#1e3a8a">S.A (bleu)</span> · <span style="color:#ca8a04">S.P.A (jaune)</span> · <span style="color:#dc2626">S.N.A (rouge)</span>.</p>
+<p class="mt-1 text-gray-500" style="font-size:8px;">Cliquez un visage pour l'entourer : <span style="color:#16a34a">S.A (vert)</span> · <span style="color:#ca8a04">S.P.A (jaune)</span> · <span style="color:#dc2626">S.N.A (rouge)</span>.</p>

@@ -27,7 +27,7 @@ class ModeleBulletin
 
     /** Appréciations à visages : code => [libellé, détail, couleur]. */
     public const APPRECIATIONS = [
-        'SA' => ['S.A', 'acquise (9-10)', '#1e3a8a'],
+        'SA' => ['S.A', 'acquise (9-10)', '#16a34a'],
         'SPA' => ['S.P.A', 'en cours (6-8)', '#ca8a04'],
         'SNA' => ['S.N.A', 'non acquise (0-5)', '#dc2626'],
     ];
