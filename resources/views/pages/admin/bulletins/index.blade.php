@@ -22,6 +22,29 @@ new class extends Component {
         $this->annee = InscriptionService::anneeCourante();
     }
 
+    /** Verrouille le bulletin d'un élève (lecture seule pour l'enseignant). */
+    public function valider(int $eleveId): void
+    {
+        abort_unless(auth()->user()->aLeRole('admin'), 403);
+
+        $eleve = \App\Models\Eleve::find($eleveId);
+        $bulletin = $eleve ? Bulletin::pour($eleve, $this->annee) : null;
+        if ($bulletin) {
+            $bulletin->forceFill(['valide_le' => now(), 'valide_par' => auth()->id()])->save();
+        }
+        unset($this->base);
+    }
+
+    /** Rouvre le bulletin d'un élève (l'enseignant peut de nouveau le remplir). */
+    public function rouvrir(int $eleveId): void
+    {
+        abort_unless(auth()->user()->aLeRole('admin'), 403);
+
+        $bulletin = Bulletin::where(['eleve_id' => $eleveId, 'annee_scolaire' => $this->annee])->first();
+        $bulletin?->forceFill(['valide_le' => null, 'valide_par' => null])->save();
+        unset($this->base);
+    }
+
     #[Computed]
     public function annees()
     {
@@ -76,6 +99,7 @@ new class extends Component {
                     'type' => $type,
                     'progression' => $prog,
                     'statut' => $statut,
+                    'valide' => $b?->estValide() ?? false,
                     'maj' => $b?->updated_at,
                 ];
             })
@@ -302,10 +326,18 @@ new class extends Component {
                                 @php($badge = ['complet' => 'bg-emerald-100 text-emerald-700', 'en_cours' => 'bg-amber-100 text-amber-700', 'vide' => 'bg-rose-100 text-rose-700', 'na' => 'bg-gray-100 text-gray-500'][$l->statut])
                                 @php($txt = ['complet' => 'Complet', 'en_cours' => 'En cours', 'vide' => 'À remplir', 'na' => 'À venir'][$l->statut])
                                 <span class="inline-block px-2.5 py-0.5 rounded-full text-xs font-semibold {{ $badge }}">{{ $txt }}</span>
+                                @if ($l->valide)<span class="ml-1 inline-block px-2 py-0.5 rounded-full text-xs font-semibold bg-indigo-100 text-indigo-700">🔒 Validé</span>@endif
                             </td>
                             <td class="p-3">
                                 @if ($l->statut !== 'na')
-                                    <a href="{{ route('bulletin.remplir', ['eleveId' => $l->eleve_id]) }}" class="inline-flex items-center gap-1 rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-indigo-700">Ouvrir</a>
+                                    <div class="flex flex-wrap items-center gap-1.5">
+                                        <a href="{{ route('bulletin.remplir', ['eleveId' => $l->eleve_id]) }}" class="inline-flex items-center gap-1 rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-indigo-700">Voir</a>
+                                        @if ($l->valide)
+                                            <button type="button" wire:click="rouvrir({{ $l->eleve_id }})" wire:confirm="Rouvrir ce bulletin ? L'enseignant pourra de nouveau le modifier." class="rounded-lg bg-amber-500 px-3 py-1.5 text-xs font-semibold text-white hover:bg-amber-600">🔓 Rouvrir</button>
+                                        @else
+                                            <button type="button" wire:click="valider({{ $l->eleve_id }})" wire:confirm="Valider ce bulletin ? L'enseignant ne pourra plus le modifier (lecture seule)." class="rounded-lg bg-gray-800 px-3 py-1.5 text-xs font-semibold text-white hover:bg-black">🔒 Valider</button>
+                                        @endif
+                                    </div>
                                 @else
                                     <span class="text-xs text-gray-400">—</span>
                                 @endif
