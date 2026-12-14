@@ -34,18 +34,18 @@ class ModeleBulletin
 
     /** Les compétences du primaire anglophone (grille à notes), communes aux niveaux. */
     public const PRIMAIRE_COMPETENCES = [
-        ['code' => '1A', 'nom' => 'Communicate in english', 'sous' => ['Oral', 'Written', 'Attitudes']],
-        ['code' => '1B', 'nom' => 'Communiquer en français', 'sous' => ['Oral', 'Written', 'Attitudes']],
-        ['code' => '1C', 'nom' => 'Use at least one national language', 'sous' => ['Oral', 'Attitudes']],
-        ['code' => '2A', 'nom' => 'Use basic notions in mathematics', 'sous' => ['Oral', 'Written', 'Practical', 'Attitudes']],
-        ['code' => '2B', 'nom' => 'Use basic notions and technology', 'sous' => ['Oral', 'Written', 'Practical', 'Attitudes']],
-        ['code' => '3A', 'nom' => 'Practice social value', 'sous' => ['Oral', 'Written', 'Practical', 'Attitudes']],
-        ['code' => '3B', 'nom' => 'Practice citizenship value', 'sous' => ['Oral', 'Written', 'Practical', 'Attitudes']],
-        ['code' => '4', 'nom' => 'Demonstrate autonomy, spirit of initiative, creativity and entrepreneurship', 'sous' => ['Oral', 'Written', 'Practical', 'Attitudes']],
-        ['code' => '5', 'nom' => 'Use basic concepts and tools of ICT', 'sous' => ['Oral', 'Written', 'Practical', 'Attitudes']],
-        ['code' => '6A1', 'nom' => 'Practice physical and sport activities', 'sous' => ['Oral', 'Written', 'Practical', 'Attitudes']],
-        ['code' => '6A2', 'nom' => 'Practice physical/sport (physically challenged)', 'sous' => ['Oral', 'Written', 'Practical', 'Attitudes']],
-        ['code' => '6B', 'nom' => 'Practice artistic activities', 'sous' => ['Oral', 'Written', 'Practical', 'Attitudes']],
+        ['code' => '1A', 'nom' => 'Communicate in english (40 Marks)', 'sous' => ['Oral (5 Marks)', 'Written (30 Marks)', 'Attitudes (5 Marks)']],
+        ['code' => '1B', 'nom' => 'Communiquer en français (40 Marks)', 'sous' => ['Oral (20 Marks)', 'Written (15 Marks)', 'Attitudes (5 Marks)']],
+        ['code' => '1C', 'nom' => 'Use at least one national language (20 Marks)', 'sous' => ['Oral (15 Marks)', 'Attitudes (5 Marks)']],
+        ['code' => '2A', 'nom' => 'Use basic notions in mathematics (30 Marks)', 'sous' => ['Oral (5 Marks)', 'Written (20 Marks)', 'Practical (3 Marks)', 'Attitudes (2 Marks)']],
+        ['code' => '2B', 'nom' => 'Use basic notions and technology (30 Marks)', 'sous' => ['Oral (5 Marks)', 'Written (20 Marks)', 'Practical (3 Marks)', 'Attitudes (2 Marks)']],
+        ['code' => '3A', 'nom' => 'Practice social value (30 Marks)', 'sous' => ['Oral (5 Marks)', 'Written (20 Marks)', 'Practical (3 Marks)', 'Attitudes (2 Marks)']],
+        ['code' => '3B', 'nom' => 'Practice citizenship value (30 Marks)', 'sous' => ['Oral (5 Marks)', 'Written (20 Marks)', 'Practical (3 Marks)', 'Attitudes (2 Marks)']],
+        ['code' => '4', 'nom' => 'Demonstrate autonomy, spirit of initiative, creativity and entrepreneurship (30 Marks)', 'sous' => ['Oral (5 Marks)', 'Written (12 Marks)', 'Practical (10 Marks)', 'Attitudes (3 Marks)']],
+        ['code' => '5', 'nom' => 'Use basic concepts and tools of ICT (20 Marks)', 'sous' => ['Oral (3 Marks)', 'Written (4 Marks)', 'Practical (10 Marks)', 'Attitudes (3 Marks)']],
+        ['code' => '6A1', 'nom' => 'Practice physical and sport activities (20 Marks)', 'sous' => ['Oral (3 Marks)', 'Written (4 Marks)', 'Practical (10 Marks)', 'Attitudes (3 Marks)']],
+        ['code' => '6A2', 'nom' => 'Practice physical/sport — physically challenged (20 Marks)', 'sous' => ['Oral (12 Marks)', 'Written (0 Marks)', 'Practical (0 Marks)', 'Attitudes (8 Marks)']],
+        ['code' => '6B', 'nom' => 'Practice artistic activities (20 Marks)', 'sous' => ['Oral (4 Marks)', 'Written (2 Marks)', 'Practical (10 Marks)', 'Attitudes (4 Marks)']],
     ];
 
     /** Répartition des compétences du primaire sur les 3 pages de grille. */

@@ -71,7 +71,7 @@
         <tbody>
             <tr class="bg-slate-50">
                 <td class="border border-gray-400 p-1 font-bold" colspan="2">General</td>
-                <td class="border border-gray-400 p-1" colspan="5">......... / 280</td>
+                <td class="border border-gray-400 p-1" colspan="5">......... / 340</td>
                 <td class="border border-gray-400 p-1 font-bold">Average</td>
                 <td class="border border-gray-400 p-1" colspan="3">...... / 20</td>
                 <td class="border border-gray-400 p-1 font-bold" colspan="5">Appreciation</td>
