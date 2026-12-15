@@ -193,9 +193,11 @@ new class extends Component {
             set(cle, val) { if (!this.peut) return; this.grille[cle] = (this.grille[cle] === val ? '' : val); this.touche(); },
             touche() {
                 this.sauvegarde = false; this.modif = true; this.persiste();
-                // Sauvegarde automatique 4 s après la dernière saisie (si en ligne).
+                // Sauvegarde automatique après une pause de saisie (espacée pour ne
+                // pas saturer une connexion lente). Les notes sont de toute façon
+                // gardées en local à chaque frappe.
                 clearTimeout(this.minuteur);
-                this.minuteur = setTimeout(() => { if (this.modif && this.peut && navigator.onLine) this.sauver(); }, 4000);
+                this.minuteur = setTimeout(() => { if (this.modif && this.peut && navigator.onLine) this.sauver(); }, 8000);
             },
             persiste() {
                 try { localStorage.setItem(this.cle, JSON.stringify({ dirty: true, identite: this.identite, grille: this.grille, observations: this.observations, t: Date.now() })); } catch (e) {}
@@ -203,9 +205,12 @@ new class extends Component {
             sauver() {
                 if (!this.peut || this.enEnvoi) return;
                 clearTimeout(this.minuteur); this.enEnvoi = true; this.erreur = false;
+                // Garde-fou : si l'envoi traîne (connexion très lente/coupée), on
+                // débloque le bouton au bout de 25 s et on propose « Réessayer ».
+                const secours = setTimeout(() => { if (this.enEnvoi) { this.enEnvoi = false; this.erreur = true; } }, 25000);
                 $wire.enregistrer(this.identite, this.grille, this.observations)
-                    .then(() => { this.enEnvoi = false; this.sauvegarde = true; this.modif = false; try { localStorage.setItem(this.cle, JSON.stringify({ dirty: false })); } catch (e) {} setTimeout(() => this.sauvegarde = false, 2500); })
-                    .catch(() => { this.enEnvoi = false; this.erreur = true; }); // données gardées en local
+                    .then(() => { clearTimeout(secours); this.enEnvoi = false; this.sauvegarde = true; this.modif = false; try { localStorage.setItem(this.cle, JSON.stringify({ dirty: false })); } catch (e) {} setTimeout(() => this.sauvegarde = false, 2500); })
+                    .catch(() => { clearTimeout(secours); this.enEnvoi = false; this.erreur = true; }); // données gardées en local
             },
         }" @verrou-change.window="peut = $event.detail.peut">
 
@@ -218,7 +223,7 @@ new class extends Component {
                 </div>
                 @if ($peutModifier)
                     <button type="button" @click="sauver()" class="px-4 py-2 rounded-lg text-white text-sm font-semibold" :class="enEnvoi ? 'bg-emerald-400' : (erreur ? 'bg-rose-600 hover:bg-rose-700' : 'bg-emerald-600 hover:bg-emerald-700')" :disabled="enEnvoi">
-                        <span x-show="!enEnvoi" x-text="erreur ? 'Réessayer' : 'Enregistrer'"></span><span x-show="enEnvoi">…</span>
+                        <span x-show="!enEnvoi" x-text="erreur ? 'Réessayer' : 'Enregistrer'"></span><span x-show="enEnvoi">Envoi…</span>
                     </button>
                     <span x-show="sauvegarde" x-transition.opacity class="text-xs font-medium text-emerald-600">✓ enregistré</span>
                     <span x-show="modif && !enEnvoi && !sauvegarde && !erreur" class="text-xs font-medium text-amber-600">● non enregistré</span>
