@@ -15,6 +15,7 @@ new class extends Component {
     public string $recherche = '';
     public string $filtreClasse = '';
     public string $filtreStatut = '';
+    public array $selection = [];
 
     public function mount(): void
     {
@@ -42,6 +43,41 @@ new class extends Component {
 
         $bulletin = Bulletin::where(['eleve_id' => $eleveId, 'annee_scolaire' => $this->annee])->first();
         $bulletin?->forceFill(['valide_le' => null, 'valide_par' => null])->save();
+        unset($this->base);
+    }
+
+    /** Coche / décoche tous les bulletins actuellement affichés (hors « à venir »). */
+    public function basculerTout(): void
+    {
+        $ids = $this->lignes->where('statut', '!=', 'na')->pluck('eleve_id')->map(fn ($i) => (string) $i)->all();
+        $this->selection = (count($ids) > 0 && count($this->selection) >= count($ids)) ? [] : $ids;
+    }
+
+    /** Valide d'un coup tous les bulletins cochés. */
+    public function validerSelection(): void
+    {
+        abort_unless(auth()->user()->aLeRole('admin'), 403);
+
+        foreach (array_map('intval', $this->selection) as $eleveId) {
+            $eleve = \App\Models\Eleve::find($eleveId);
+            $bulletin = $eleve ? Bulletin::pour($eleve, $this->annee) : null;
+            $bulletin?->forceFill(['valide_le' => now(), 'valide_par' => auth()->id()])->save();
+        }
+        $this->selection = [];
+        unset($this->base);
+    }
+
+    /** Rouvre d'un coup tous les bulletins cochés. */
+    public function rouvrirSelection(): void
+    {
+        abort_unless(auth()->user()->aLeRole('admin'), 403);
+
+        $bulletins = Bulletin::where('annee_scolaire', $this->annee)
+            ->whereIn('eleve_id', array_map('intval', $this->selection))->get();
+        foreach ($bulletins as $b) {
+            $b->forceFill(['valide_le' => null, 'valide_par' => null])->save();
+        }
+        $this->selection = [];
         unset($this->base);
     }
 
@@ -301,10 +337,22 @@ new class extends Component {
             </select>
         </div>
 
+        {{-- Barre d'action groupée : apparaît dès qu'un bulletin est coché --}}
+        @if (count($selection) > 0)
+            <div class="flex flex-wrap items-center gap-2 mb-3 rounded-xl bg-indigo-50 border border-indigo-100 px-4 py-2.5">
+                <span class="text-sm font-semibold text-indigo-800">{{ count($selection) }} bulletin{{ count($selection) > 1 ? 's' : '' }} sélectionné{{ count($selection) > 1 ? 's' : '' }}</span>
+                <button type="button" wire:click="validerSelection" wire:confirm="Valider les {{ count($selection) }} bulletins cochés ? Les enseignants ne pourront plus les modifier." class="rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-indigo-700">🔒 Valider la sélection</button>
+                <button type="button" wire:click="rouvrirSelection" wire:confirm="Rouvrir les {{ count($selection) }} bulletins cochés ? Les enseignants pourront de nouveau les modifier." class="rounded-lg bg-amber-500 px-3 py-1.5 text-xs font-semibold text-white hover:bg-amber-600">🔓 Rouvrir la sélection</button>
+                <button type="button" wire:click="$set('selection', [])" class="ml-auto text-xs font-medium text-gray-500 hover:text-gray-800">Annuler</button>
+            </div>
+        @endif
+
         <div class="rounded-2xl bg-white shadow-sm border border-gray-100 overflow-x-auto">
             <table class="w-full text-sm">
                 <thead class="bg-slate-50 text-left text-gray-600">
                     <tr>
+                        @php($selectionnables = $this->lignes->where('statut', '!=', 'na')->count())
+                        <th class="p-3 w-10"><input type="checkbox" wire:click="basculerTout" @checked($selectionnables > 0 && count($selection) >= $selectionnables) class="rounded border-gray-300" title="Tout cocher / décocher"></th>
                         <th class="p-3">Élève</th><th class="p-3">Classe</th><th class="p-3">Section / Niveau</th>
                         <th class="p-3">Avancement</th><th class="p-3">Statut</th><th class="p-3">Actions</th>
                     </tr>
@@ -313,6 +361,11 @@ new class extends Component {
                     @forelse ($this->lignes as $l)
                         {{-- Pas encore commencé : ligne surlignée en rouge --}}
                         <tr class="{{ $l->statut === 'vide' ? 'bg-rose-50 hover:bg-rose-100' : 'hover:bg-slate-50' }}" wire:key="b-{{ $l->eleve_id }}">
+                            <td class="p-3">
+                                @if ($l->statut !== 'na')
+                                    <input type="checkbox" value="{{ $l->eleve_id }}" wire:model.live="selection" class="rounded border-gray-300">
+                                @endif
+                            </td>
                             <td class="p-3"><div class="font-medium">{{ $l->nom }}</div><div class="font-mono text-xs text-gray-400">{{ $l->matricule }}</div></td>
                             <td class="p-3">{{ $l->classe }}</td>
                             <td class="p-3 text-gray-600">{{ $l->section }} · {{ $l->niveau }}</td>
@@ -344,7 +397,7 @@ new class extends Component {
                             </td>
                         </tr>
                     @empty
-                        <tr><td colspan="6" class="p-8 text-center text-gray-500">Aucun élève pour ces filtres.</td></tr>
+                        <tr><td colspan="7" class="p-8 text-center text-gray-500">Aucun élève pour ces filtres.</td></tr>
                     @endforelse
                 </tbody>
             </table>

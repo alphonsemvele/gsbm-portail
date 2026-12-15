@@ -212,6 +212,19 @@ new class extends Component {
                     .then(() => { clearTimeout(secours); this.enEnvoi = false; this.sauvegarde = true; this.modif = false; try { localStorage.setItem(this.cle, JSON.stringify({ dirty: false })); } catch (e) {} setTimeout(() => this.sauvegarde = false, 2500); })
                     .catch(() => { clearTimeout(secours); this.enEnvoi = false; this.erreur = true; }); // données gardées en local
             },
+            // Valider / Rouvrir : l'action Livewire re-morph le DOM et le navigateur
+            // perd la position de défilement (« ça part en bas »). On mémorise la
+            // position avant et on la restaure après le morph → la page ne bouge pas.
+            verrouiller() {
+                if (!confirm('Valider ce bulletin ? L’enseignant ne pourra plus le modifier (lecture seule).')) return;
+                const y = window.scrollY;
+                $wire.valider().then(() => window.scrollTo({ top: y, behavior: 'instant' }));
+            },
+            deverrouiller() {
+                if (!confirm('Rouvrir ce bulletin ? L’enseignant pourra de nouveau le modifier.')) return;
+                const y = window.scrollY;
+                $wire.rouvrir().then(() => window.scrollTo({ top: y, behavior: 'instant' }));
+            },
         }" @verrou-change.window="peut = $event.detail.peut">
 
             {{-- Barre d'action --}}
@@ -231,9 +244,9 @@ new class extends Component {
                 @endif
                 @if ($estAdmin)
                     @if ($verrouille)
-                        <button type="button" wire:click="rouvrir" wire:confirm="Rouvrir ce bulletin ? L'enseignant pourra de nouveau le modifier." class="px-4 py-2 rounded-lg bg-amber-500 hover:bg-amber-600 text-white text-sm font-semibold">🔓 Rouvrir</button>
+                        <button type="button" @click="deverrouiller()" class="px-4 py-2 rounded-lg bg-amber-500 hover:bg-amber-600 text-white text-sm font-semibold">🔓 Rouvrir</button>
                     @else
-                        <button type="button" wire:click="valider" wire:confirm="Valider ce bulletin ? L'enseignant ne pourra plus le modifier (lecture seule)." class="px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold">🔒 Valider</button>
+                        <button type="button" @click="verrouiller()" class="px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold">🔒 Valider</button>
                     @endif
                 @endif
             </div>
