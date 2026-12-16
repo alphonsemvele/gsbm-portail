@@ -34,7 +34,7 @@
         <div>{{ $t['ecole'] }} : <span class="font-semibold">{{ $valeurs['ecole'] ?? '' }}</span></div>
         <div>{{ $t['annee'] }} : <span class="font-semibold">{{ $valeurs['annee'] ?? '' }}</span></div>
         <div>{{ $t['classe'] }} : <span class="font-semibold">{{ $valeurs['classe'] ?? '' }}</span></div>
-        <div>{{ $t['ens'] }} : <span class="font-semibold">{{ $valeurs['enseignant'] ?? '' }}</span></div>
+        <div style="font-size:12px;">{{ $t['ens'] }} : <span class="font-bold" style="font-size:13px;">{{ $valeurs['enseignant'] ?? '' }}</span></div>
     </div>
 @endif
 

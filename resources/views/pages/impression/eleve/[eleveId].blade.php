@@ -55,12 +55,13 @@ name('impression.eleve');
             <div class="text-xs text-gray-500">{{ $classeNom }} · {{ ModeleBulletin::libelleType((string) $type) }}</div>
         </div>
         <button type="button" onclick="window.print()" class="inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700">
-            🖨️ Imprimer / Enregistrer en PDF
+            📥 Télécharger en PDF
         </button>
     </div>
 
     <div class="no-print max-w-3xl mx-auto px-4 pt-4 text-xs text-gray-500">
-        Astuce : dans la boîte d'impression, choisissez « Enregistrer au format PDF » comme destination.
+        La fenêtre qui s'ouvre permet d'enregistrer le bulletin en PDF : choisissez
+        « Enregistrer au format PDF » (ou « PDF ») comme destination, puis « Enregistrer ».
     </div>
 
     @include('impression.feuilles', compact('pages', 'type', 'annee', 'valeurs', 'grille', 'observations', 'identite'))

@@ -12,7 +12,7 @@
     &nbsp;·&nbsp; École : <span class="font-semibold">{{ $valeurs['ecole'] ?? '' }}</span>
     &nbsp;·&nbsp; Année : <span class="font-semibold">{{ $valeurs['annee'] ?? '' }}</span>
 </div>
-<div class="text-[10px] mb-2">Nom de l'enseignant : <span class="font-semibold">{{ $valeurs['enseignant'] ?? '' }}</span></div>
+<div class="text-sm mb-2">Nom de l'enseignant : <span class="font-bold text-base">{{ $valeurs['enseignant'] ?? '' }}</span></div>
 
 <div class="overflow-x-auto">
 <table class="border-collapse text-[10px] grille-impr grille-fr" style="min-width:720px;width:100%;">

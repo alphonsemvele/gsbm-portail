@@ -266,7 +266,7 @@ class ModeleBulletin
         $p[] = ['img' => 'pf/p-29.jpg'];   // carte Afrique
         $p[] = ['img' => 'pf/p-30.jpg'];   // carte Cameroun
         $p[] = ['img' => 'pf/p-31.jpg'];   // hymne + règlement
-        $p[] = ['kind' => 'back_cover'];   // 4e de couv (photos retirée → logo)
+        $p[] = ['img' => 'pf/p-32.jpg'];   // 4e de couverture (planche photos officielle)
 
         return $p;
     }
@@ -318,7 +318,7 @@ class ModeleBulletin
         $p[] = ['img' => 'fr/p-11.jpg'];   // carte Afrique
         $p[] = ['img' => 'fr/p-12.jpg'];   // carte Cameroun
         $p[] = ['img' => 'fr/p-13.jpg'];   // hymne + règlement
-        $p[] = ['kind' => 'back_cover'];   // 4e de couv (p14 photos retirée → logo)
+        $p[] = ['img' => 'fr/p-14.jpg'];   // 4e de couverture (planche photos officielle)
 
         return $p;
     }
@@ -360,7 +360,6 @@ class ModeleBulletin
             self::fx('nom', 26, 78.6, 62, 1.5),            // sur le trait « Name / Nom »
             self::fx('prenoms', 31, 83.7, 57, 1.5),        // sur le trait « Surname / Prénom »
             self::sa('identite', 'adresse_parent', 33, 88.9, 53),  // trait « Parent Address »
-            self::fx('annee', 50, 71.0, 17, 0.8, 'center'),        // sur « 20…/20… »
         ];
     }
 
