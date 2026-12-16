@@ -68,6 +68,23 @@
     .gv .vis.on-SA .eye, .gv .vis.on-SPA .eye, .gv .vis.on-SNA .eye { fill: #fff; }
     .gv .vis.on-SA path, .gv .vis.on-SPA path, .gv .vis.on-SNA path { stroke: #fff; }
 
+    /* Mise en page utilisée au moment de générer le PDF téléchargeable (html2canvas).
+       Reproduit les règles d'impression : grilles ramenées à la largeur de page,
+       les feuilles de grilles en largeur paysage. */
+    .pour-pdf .feuille-a4 { box-shadow: none; margin: 0; }
+    .pour-pdf .feuille-a4:not(.feuille-large) { width: 794px; }
+    .pour-pdf .feuille-large { width: 1123px; }
+    .pour-pdf .feuille-contenu { padding: 8px 10px; }
+    .pour-pdf .feuille-contenu .overflow-x-auto { overflow: visible; }
+    .pour-pdf .feuille-contenu table.grille-impr, .pour-pdf .feuille-contenu table.gv { table-layout: fixed; width: 100%; min-width: 0; }
+    .pour-pdf .feuille-contenu table.grille-impr input { width: 100%; font-size: 10px; height: auto; box-sizing: border-box; }
+    .pour-pdf .feuille-contenu table.grille-impr textarea { width: 100%; font-size: 9px; box-sizing: border-box; }
+    .pour-pdf .feuille-contenu table.grille-fr tr:first-child td:first-child { width: 15%; }
+    .pour-pdf .feuille-contenu table.grille-fr tr:first-child td:nth-child(2) { width: 11%; }
+    .pour-pdf .feuille-contenu table.grille-ang tr:first-child td:first-child { width: 4%; }
+    .pour-pdf .feuille-contenu table.grille-ang tr:first-child td:nth-child(2) { width: 15%; }
+    .pour-pdf .feuille-contenu table.grille-ang tr:first-child td:nth-child(3) { width: 9%; }
+
     @media print {
         @page { size: A4 portrait; margin: 6mm; }
         /* Les pages de grilles (16 colonnes de notes) sont imprimées en paysage. */
