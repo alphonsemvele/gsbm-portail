@@ -12,7 +12,7 @@
         set() {},
         touche() {},
     }"
-    class="impression-feuilles flex flex-col items-center gap-5 py-6"
+    class="impression-feuilles pour-pdf flex flex-col items-center gap-5 py-6"
 >
     @foreach ($pages as $i => $page)
         @php($large = in_array($page['kind'] ?? '', ['primaire_fr_grid', 'primary_grid', 'grille_visages'], true))

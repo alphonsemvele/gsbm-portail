@@ -25,7 +25,14 @@ name('impression.eleve');
 
     $grille = $bulletin->grille ?? [];
     $observations = $bulletin->observations ?? [];
-    $identite = $bulletin->identite ?? [];
+    // Identité : on force les infos d'état civil depuis la FICHE ÉLÈVE (fiable),
+    // car les champs saisis dans le bulletin sont parfois décalés (prénom dans la
+    // date, etc.). Le reste (parents, directeur…) est conservé tel que saisi.
+    $identite = array_merge($bulletin->identite ?? [], [
+        'nom' => trim(($eleve->nom ?? '').' '.($eleve->prenoms ?? '')),
+        'date_naissance' => $eleve->date_naissance?->format('d/m/Y'),
+        'lieu_naissance' => (string) $eleve->lieu_naissance,
+    ]);
 
     // Seulement le niveau de l'année en cours (on ignore un niveau d'une année
     // passée resté rempli dans le même livret).

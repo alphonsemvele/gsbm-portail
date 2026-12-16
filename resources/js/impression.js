@@ -11,13 +11,12 @@ async function construire(nom, onProgress) {
     const feuilles = [...cont.querySelectorAll('.feuille-a4')];
     if (!feuilles.length) return null;
 
-    // Active la mise en page « fit PDF » (grilles ramenées à la largeur de page).
+    // La page est déjà affichée dans la mise en page « pour-pdf » : ce qu'on voit
+    // à l'écran est exactement ce qui est capturé ici (WYSIWYG).
     cont.classList.add('pour-pdf');
-    // Laisse le navigateur refaire la mise en page avant la capture.
-    await new Promise((r) => setTimeout(r, 60));
 
     let doc = null;
-    try {
+    {
         for (let i = 0; i < feuilles.length; i++) {
             const el = feuilles[i];
             const paysage = el.classList.contains('feuille-large');
@@ -51,8 +50,6 @@ async function construire(nom, onProgress) {
 
             if (onProgress) onProgress(i + 1, feuilles.length);
         }
-    } finally {
-        cont.classList.remove('pour-pdf');
     }
     return doc;
 }
