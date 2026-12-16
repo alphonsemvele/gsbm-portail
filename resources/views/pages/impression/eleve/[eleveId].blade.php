@@ -57,32 +57,22 @@ name('impression.eleve');
     @vite('resources/js/impression.js')
 
     {{-- Barre d'action (non imprimée) --}}
-    <div x-data="{ gen: false, p: 0, total: 0, async go() {
-            if (this.gen) return;
-            this.gen = true; this.p = 0; this.total = 0;
-            try {
-                await window.telechargerBulletinPdf(@js($nomEleve), (i, t) => { this.p = i; this.total = t; });
-            } catch (e) {
-                alert('Désolé, la génération du PDF a échoué : ' + (e?.message || e));
-            } finally {
-                this.gen = false;
-            }
-        } }"
-        class="no-print sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-gray-200 px-4 py-3 flex flex-wrap items-center gap-3 shadow-sm">
+    <div class="no-print sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-gray-200 px-4 py-3 flex flex-wrap items-center gap-3 shadow-sm">
         <a href="{{ $retour }}" class="text-gray-500 hover:text-gray-800 text-sm">← Retour à la classe</a>
         <div class="flex-1 min-w-[160px]">
             <div class="font-bold text-gray-900 leading-tight">{{ $nomEleve }}</div>
             <div class="text-xs text-gray-500">{{ $classeNom }} · {{ ModeleBulletin::libelleType((string) $type) }}</div>
         </div>
-        <button type="button" @click="go()" :disabled="gen"
-            class="inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-60">
-            <span x-show="!gen">📥 Télécharger en PDF</span>
-            <span x-show="gen">⏳ Génération… <span x-text="p"></span>/<span x-text="total"></span></span>
+        <button type="button" onclick="window.telechargerBulletinPdf()"
+            class="inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700">
+            📥 Enregistrer en PDF
         </button>
     </div>
 
-    <div class="no-print max-w-3xl mx-auto px-4 pt-4 text-xs text-gray-500">
-        Le fichier PDF du bulletin se télécharge directement. La génération prend quelques secondes.
+    <div class="no-print max-w-3xl mx-auto px-4 pt-4 text-xs text-gray-600">
+        Le bulletin s'enregistre à l'identique de l'aperçu. Dans la fenêtre qui s'ouvre,
+        choisissez <strong>« Destination : Enregistrer au format PDF »</strong> puis
+        <strong>Enregistrer</strong>.
     </div>
 
     @include('impression.feuilles', compact('pages', 'type', 'annee', 'valeurs', 'grille', 'observations', 'identite'))
