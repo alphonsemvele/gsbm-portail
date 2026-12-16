@@ -16,7 +16,7 @@
 <div class="text-xs mb-3">CLASS TEACHER : <span class="font-semibold border-b border-gray-400">{{ $valeurs['enseignant'] ?? '' }}</span></div>
 
 <div class="overflow-x-auto">
-<table class="border-collapse text-[10px] w-full" style="min-width: 760px;">
+<table class="border-collapse text-[10px] w-full grille-impr grille-ang" style="min-width: 760px;">
     @foreach ($codes as $code)
         @php($comp = $tous[$code])
         <tbody class="align-middle">

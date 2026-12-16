@@ -15,7 +15,7 @@
 <div class="text-[10px] mb-2">Nom de l'enseignant : <span class="font-semibold">{{ $valeurs['enseignant'] ?? '' }}</span></div>
 
 <div class="overflow-x-auto">
-<table class="border-collapse text-[10px]" style="min-width:720px;width:100%;">
+<table class="border-collapse text-[10px] grille-impr grille-fr" style="min-width:720px;width:100%;">
     @foreach ($codes as $code)
         @php($comp = $tous[$code])
         @php($nl = count($comp['lignes']))

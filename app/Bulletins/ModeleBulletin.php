@@ -717,4 +717,80 @@ class ModeleBulletin
 
         return $den > 0 ? (int) round($num / $den * 100) : 0;
     }
+
+    /**
+     * Les préfixes de niveau (fp4, pp3, na1, mf1…) qui portent au moins une donnée
+     * dans la grille. Sert à repérer ce qui a été rempli.
+     *
+     * @return array<int,string>
+     */
+    public static function prefsAvecDonnees(string $type, array $grille): array
+    {
+        $prefs = [];
+        foreach (self::clesRemplissables($type) as $c) {
+            if (! empty($grille[$c] ?? null)) {
+                $prefs[strstr($c, '.', true) ?: $c] = true;
+            }
+        }
+
+        return array_keys($prefs);
+    }
+
+    /**
+     * Préfixe du niveau correspondant à la CLASSE actuelle de l'élève. Un même
+     * livret couvre plusieurs années (SIL→CM2…) ; on n'imprime que le niveau de
+     * l'année en cours, pour ignorer un niveau d'une année passée resté rempli.
+     * Si le nom de classe n'est pas reconnu : on retombe sur l'unique niveau
+     * renseigné (s'il n'y en a qu'un), sinon null (on imprimera tout).
+     */
+    public static function prefPourClasse(string $type, string $classeNom, array $grille = []): ?string
+    {
+        $n = mb_strtoupper($classeNom);
+        $cherche = function (array $map) use ($n): ?string {
+            foreach ($map as $tok => $p) {
+                if (str_contains($n, $tok)) {
+                    return $p;
+                }
+            }
+            return null;
+        };
+
+        $pref = match ($type) {
+            // Ordre important : jetons les plus spécifiques d'abord (CE1 avant CE…).
+            'primaire_franco' => $cherche(['SIL' => 'fp0', 'CP' => 'fp1', 'CE1' => 'fp2', 'CE2' => 'fp3', 'CM1' => 'fp4', 'CM2' => 'fp5']),
+            'anglophone' => $cherche([
+                'NURSERY 1' => 'na1', 'NURSERY 2' => 'na2', 'NURSERY 3' => 'na3',
+                'NURSERY ONE' => 'na1', 'NURSERY TWO' => 'na2', 'NURSERY THREE' => 'na3',
+                'CLASS ONE' => 'pp0', 'CLASS TWO' => 'pp1', 'CLASS THREE' => 'pp3',
+                'CLASS FOUR' => 'pp4', 'CLASS FIVE' => 'pp6', 'CLASS SIX' => 'pp7',
+            ]),
+            default => $cherche(['PETITE' => 'mf1', 'MOYENNE' => 'mf1', 'GRANDE' => 'mf2', 'SECTION 1' => 'mf1', 'SECTION 2' => 'mf2', 'MF1' => 'mf1', 'MF2' => 'mf2']),
+        };
+
+        if ($pref !== null) {
+            return $pref;
+        }
+
+        $avecDonnees = self::prefsAvecDonnees($type, $grille);
+
+        return count($avecDonnees) === 1 ? $avecDonnees[0] : null;
+    }
+
+    /**
+     * Les pages à IMPRIMER pour un élève : le squelette (couverture, identité,
+     * pages décoratives, 4e de couverture) + UNIQUEMENT les grilles/récap du
+     * préfixe donné (le niveau de l'année en cours). Si $pref est null, on garde
+     * tout le livret.
+     *
+     * @return array<int,array<string,mixed>>
+     */
+    public static function pagesImpression(string $type, ?string $pref): array
+    {
+        $pages = self::pagesHybride($type);
+        if ($pref === null) {
+            return $pages;
+        }
+
+        return array_values(array_filter($pages, fn ($p) => ! isset($p['pref']) || $p['pref'] === $pref));
+    }
 }

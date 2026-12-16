@@ -294,7 +294,9 @@ class User extends Authenticatable
     public function allowedPrefixes(): array
     {
         // Routes partagées, accessibles à tout utilisateur connecté.
-        $shared = ['logout', 'profile', 'profile/*'];
+        // « impression » est public (impression des bulletins) : on l'ouvre aussi
+        // aux utilisateurs connectés pour qu'ils ne soient pas redirigés.
+        $shared = ['logout', 'profile', 'profile/*', 'impression', 'impression/*'];
 
         if ($this->aLeRole('admin')) {
             return ['*'];
