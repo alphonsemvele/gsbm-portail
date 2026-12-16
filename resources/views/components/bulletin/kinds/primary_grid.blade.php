@@ -42,7 +42,7 @@
                     <td class="border border-gray-400 p-1 whitespace-nowrap">{{ $sous }}</td>
                     @foreach ($colonnes as $ki => $c)
                         <td class="border border-gray-400 p-0">
-                            <input type="text" x-model="grille['{{ $pref }}.{{ $code }}.{{ $si }}.k{{ $ki }}']" @input="touche()" :disabled="!peut" class="w-8 h-6 text-center border-0 bg-transparent p-0 text-[12px]">
+                            <input type="text" x-model="grille['{{ $pref }}.{{ $code }}.{{ $si }}.k{{ $ki }}']" @input="touche()" :disabled="!peut" class="w-10 h-8 text-center border-0 bg-transparent p-0 text-[16px] font-semibold">
                         </td>
                     @endforeach
                     @if ($si === 0)
@@ -58,7 +58,7 @@
             <tr>
                 <td class="border border-gray-400 p-1 font-semibold">Total</td>
                 @foreach ($colonnes as $ki => $c)
-                    <td class="border border-gray-400 p-0"><input type="text" x-model="grille['{{ $pref }}.{{ $code }}.total.k{{ $ki }}']" @input="touche()" :disabled="!peut" class="w-8 h-6 text-center border-0 bg-transparent p-0 text-[12px] font-semibold"></td>
+                    <td class="border border-gray-400 p-0"><input type="text" x-model="grille['{{ $pref }}.{{ $code }}.total.k{{ $ki }}']" @input="touche()" :disabled="!peut" class="w-10 h-8 text-center border-0 bg-transparent p-0 text-[16px] font-bold text-red-600"></td>
                 @endforeach
             </tr>
             <tr>
@@ -71,7 +71,7 @@
         <tbody>
             <tr class="bg-slate-50">
                 <td class="border border-gray-400 p-1 font-bold" colspan="2">General</td>
-                <td class="border border-gray-400 p-1" colspan="5">......... / {{ $page['total'] ?? 280 }}</td>
+                <td class="border border-gray-400 p-1 text-red-600 font-bold text-[13px]" colspan="5">......... / {{ $page['total'] ?? 280 }}</td>
                 <td class="border border-gray-400 p-1 font-bold">Average</td>
                 <td class="border border-gray-400 p-1" colspan="3">...... / 20</td>
                 <td class="border border-gray-400 p-1 font-bold" colspan="5">Appreciation</td>
