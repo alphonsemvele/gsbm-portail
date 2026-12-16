@@ -68,52 +68,33 @@
     .gv .vis.on-SA .eye, .gv .vis.on-SPA .eye, .gv .vis.on-SNA .eye { fill: #fff; }
     .gv .vis.on-SA path, .gv .vis.on-SPA path, .gv .vis.on-SNA path { stroke: #fff; }
 
-    /* Mise en page utilisée au moment de générer le PDF téléchargeable (html2canvas).
-       Reproduit les règles d'impression : grilles ramenées à la largeur de page,
-       les feuilles de grilles en largeur paysage. */
-    .pour-pdf .feuille-a4 { box-shadow: none; margin: 0; }
-    .pour-pdf .feuille-a4:not(.feuille-large) { width: 794px; }
-    .pour-pdf .feuille-large { width: 1123px; }
-    .pour-pdf .feuille-contenu { padding: 8px 10px; }
+    /* === Mise en page des grilles, pour l'aperçu figé ET l'impression ===
+       Tout en PORTRAIT, comme le modèle officiel. Les grilles (16 colonnes de
+       notes) sont ramenées à la largeur de l'A4 (disposition fixe + police
+       compacte) → tout tient sur la page, sans débordement ni paysage. */
+    .pour-pdf .feuille-a4 { box-shadow: none; margin: 0; width: 794px; }
+    .pour-pdf .feuille-contenu { padding: 6px 8px; }
     .pour-pdf .feuille-contenu .overflow-x-auto { overflow: visible; }
-    .pour-pdf .feuille-contenu table.grille-impr, .pour-pdf .feuille-contenu table.gv { table-layout: fixed; width: 100%; min-width: 0; }
-    .pour-pdf .feuille-contenu table.grille-impr input { width: 100%; font-size: 10px; height: auto; box-sizing: border-box; }
-    .pour-pdf .feuille-contenu table.grille-impr textarea { width: 100%; font-size: 9px; box-sizing: border-box; }
-    .pour-pdf .feuille-contenu table.grille-fr tr:first-child td:first-child { width: 15%; }
-    .pour-pdf .feuille-contenu table.grille-fr tr:first-child td:nth-child(2) { width: 11%; }
-    .pour-pdf .feuille-contenu table.grille-ang tr:first-child td:first-child { width: 4%; }
-    .pour-pdf .feuille-contenu table.grille-ang tr:first-child td:nth-child(2) { width: 15%; }
-    .pour-pdf .feuille-contenu table.grille-ang tr:first-child td:nth-child(3) { width: 9%; }
+    .pour-pdf table.grille-impr, .pour-pdf table.gv { table-layout: fixed; width: 100%; min-width: 0; }
+    .pour-pdf table.grille-impr { font-size: 8px; }
+    .pour-pdf table.grille-impr td, .pour-pdf table.grille-impr th { padding: 0 1px; line-height: 1.1; }
+    .pour-pdf table.grille-impr input { width: 100%; font-size: 9px; height: auto; box-sizing: border-box; padding: 0; }
+    .pour-pdf table.grille-impr textarea { width: 100%; font-size: 8px; box-sizing: border-box; }
+    /* Francophone : nom de compétence (col 1) + libellé « Unité/Évaluation… » (col 2). */
+    .pour-pdf table.grille-fr tr:first-child td:first-child { width: 13%; }
+    .pour-pdf table.grille-fr tr:first-child td:nth-child(2) { width: 13%; }
+    /* Anglophone : code (col 1) + nom (col 2) + libellé « Term/Month… » (col 3). */
+    .pour-pdf table.grille-ang tr:first-child td:first-child { width: 4%; }
+    .pour-pdf table.grille-ang tr:first-child td:nth-child(2) { width: 14%; }
+    .pour-pdf table.grille-ang tr:first-child td:nth-child(3) { width: 9%; }
 
     @media print {
         @page { size: A4 portrait; margin: 6mm; }
-        /* Les pages de grilles (16 colonnes de notes) sont imprimées en paysage. */
-        @page paysage { size: A4 landscape; margin: 6mm; }
         html, body { background: #fff !important; }
         .no-print { display: none !important; }
         .impression-feuilles { gap: 0 !important; padding: 0 !important; }
         .feuille-a4 { box-shadow: none !important; width: 100% !important; page-break-after: always; break-after: page; }
         .feuille-a4:last-child { page-break-after: auto; break-after: auto; }
-        .feuille-large { page: paysage; }
-
-        /* Les grilles de notes sont larges (défilement horizontal à l'écran).
-           À l'impression on les force à tenir dans la largeur A4 : disposition
-           fixe à 100 %, colonnes de gauche (nom de compétence / libellé) larges,
-           colonnes de notes réparties sur le reste. Police de saisie compacte. */
-        .feuille-contenu { padding: 8px 10px !important; }
-        .feuille-contenu .overflow-x-auto { overflow: visible !important; }
-        .feuille-contenu table.grille-impr, .feuille-contenu table.gv {
-            table-layout: fixed; width: 100% !important; min-width: 0 !important;
-        }
-        .feuille-contenu table.grille-impr input { width: 100% !important; font-size: 10px !important; height: auto !important; box-sizing: border-box; }
-        .feuille-contenu table.grille-impr textarea { width: 100% !important; font-size: 9px !important; box-sizing: border-box; }
-        /* Francophone : nom de compétence (col 1) + libellé de ligne (col 2). */
-        .feuille-contenu table.grille-fr tr:first-child td:first-child { width: 15%; }
-        .feuille-contenu table.grille-fr tr:first-child td:nth-child(2) { width: 11%; }
-        /* Anglophone : code (col 1) + nom (col 2) + libellé ligne « Term/Oral… » (col 3). */
-        .feuille-contenu table.grille-ang tr:first-child td:first-child { width: 4%; }
-        .feuille-contenu table.grille-ang tr:first-child td:nth-child(2) { width: 15%; }
-        .feuille-contenu table.grille-ang tr:first-child td:nth-child(3) { width: 9%; }
         /* Éviter de couper une compétence en plein milieu entre deux pages. */
         .feuille-contenu tbody { break-inside: avoid; page-break-inside: avoid; }
     }

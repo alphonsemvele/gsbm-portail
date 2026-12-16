@@ -5,9 +5,9 @@
 import { jsPDF } from 'jspdf';
 import html2canvas from 'html2canvas';
 
-// Largeur réelle (px) d'une feuille selon son orientation (A4 @96dpi).
-function largeurFeuille(el) {
-    return el.classList.contains('feuille-large') ? 1123 : 794;
+// Largeur réelle (px) d'une feuille A4 portrait @96dpi (tout est en portrait).
+function largeurFeuille() {
+    return 794;
 }
 
 // Ajuste l'AFFICHAGE : chaque feuille est réduite (zoom) pour tenir dans la
@@ -18,7 +18,7 @@ function ajusterApercu() {
     if (!cont) return;
     const dispo = cont.clientWidth || window.innerWidth;
     cont.querySelectorAll('.feuille-a4').forEach((el) => {
-        const z = Math.min(1, (dispo - 4) / largeurFeuille(el));
+        const z = Math.min(1, (dispo - 4) / largeurFeuille());
         el.style.zoom = z < 1 ? String(z) : '';
     });
 }
@@ -44,7 +44,6 @@ async function construire(nom, onProgress) {
     try {
         for (let i = 0; i < feuilles.length; i++) {
             const el = feuilles[i];
-            const paysage = el.classList.contains('feuille-large');
 
             const canvas = await html2canvas(el, {
                 scale: 2,
@@ -55,13 +54,13 @@ async function construire(nom, onProgress) {
             });
             const img = canvas.toDataURL('image/jpeg', 0.92);
 
-            const pw = paysage ? 297 : 210; // mm (A4)
-            const ph = paysage ? 210 : 297;
+            const pw = 210; // mm (A4 portrait)
+            const ph = 297;
 
             if (!doc) {
-                doc = new jsPDF({ orientation: paysage ? 'landscape' : 'portrait', unit: 'mm', format: 'a4' });
+                doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
             } else {
-                doc.addPage('a4', paysage ? 'landscape' : 'portrait');
+                doc.addPage('a4', 'portrait');
             }
 
             // Ajuste l'image à la page en conservant les proportions.
