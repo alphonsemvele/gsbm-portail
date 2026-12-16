@@ -27,6 +27,43 @@ window.addEventListener('DOMContentLoaded', ajusterApercu);
 window.addEventListener('load', ajusterApercu);
 window.addEventListener('resize', ajusterApercu);
 
+// html2canvas rend mal les <input>/<textarea> (texte rogné) et les textes serrés.
+// Dans la COPIE capturée (onclone), on remplace les champs par du texte simple et
+// on aère les cellules. L'aperçu réel affiché à l'écran n'est pas modifié.
+function preparerCapture(doc) {
+    const win = doc.defaultView || window;
+    doc.querySelectorAll('.impression-feuilles input, .impression-feuilles textarea').forEach((el) => {
+        const cs = win.getComputedStyle(el);
+        const abs = cs.position === 'absolute';
+        const span = doc.createElement('span');
+        span.textContent = el.value || '';
+        span.setAttribute('style', el.getAttribute('style') || '');
+        if (abs) span.style.position = 'absolute';
+        span.style.display = abs ? 'block' : 'inline-block';
+        span.style.boxSizing = 'border-box';
+        if (!abs) span.style.width = '100%';
+        span.style.textAlign = cs.textAlign || 'center';
+        span.style.fontSize = cs.fontSize;
+        span.style.fontWeight = cs.fontWeight;
+        span.style.fontFamily = cs.fontFamily;
+        span.style.color = cs.color;
+        span.style.lineHeight = '1.4';
+        span.style.whiteSpace = el.tagName === 'TEXTAREA' ? 'pre-wrap' : 'nowrap';
+        span.style.overflow = 'visible';
+        el.replaceWith(span);
+    });
+    doc.querySelectorAll('.impression-feuilles .grille-impr td, .impression-feuilles .grille-impr th').forEach((el) => {
+        el.style.lineHeight = '1.5';
+        el.style.overflow = 'visible';
+        el.style.paddingTop = '1px';
+        el.style.paddingBottom = '1px';
+    });
+    doc.querySelectorAll('.impression-feuilles .champ-fixe').forEach((el) => {
+        el.style.overflow = 'visible';
+        el.style.lineHeight = '1.3';
+    });
+}
+
 async function construire(nom, onProgress) {
     const cont = document.querySelector('.impression-feuilles');
     if (!cont) return null;
@@ -51,6 +88,7 @@ async function construire(nom, onProgress) {
                 useCORS: true,
                 logging: false,
                 windowWidth: el.scrollWidth,
+                onclone: preparerCapture,
             });
             const img = canvas.toDataURL('image/jpeg', 0.92);
 
