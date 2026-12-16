@@ -272,7 +272,7 @@ new class extends Component {
                     <template x-if="page === {{ $i }}">
                         <div class="feuille-a4">
                             @if (isset($page['img']))
-                                <img src="/bulletins/{{ $page['img'] }}" alt="Page {{ $i + 1 }}" class="feuille-img select-none" draggable="false">
+                                <img src="/bulletins/{{ $page['img'] }}?v={{ @filemtime(public_path('bulletins/'.$page['img'])) ?: 1 }}" alt="Page {{ $i + 1 }}" class="feuille-img select-none" draggable="false">
                                 @foreach ($page['champs'] ?? [] as $c)
                                     @if ($c['t'] === 'fixe')
                                         <div class="champ-fixe" style="left:{{ $c['x'] }}%;top:{{ $c['y'] }}%;width:{{ $c['w'] }}%;text-align:{{ $c['align'] }};font-size:calc({{ $c['taille'] }} * 1.55cqw);">{{ $valeurs[$c['cle']] ?? '' }}</div>

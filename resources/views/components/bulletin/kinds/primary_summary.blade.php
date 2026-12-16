@@ -21,7 +21,7 @@
             <tr>
                 <td class="border border-gray-400 p-1 font-semibold">{{ $tl }}</td>
                 @foreach (['total','moy','appr','rang','conduite'] as $col)
-                    <td class="border border-gray-400 p-0"><input type="text" x-model="observations['{{ $pref }}.sum.{{ $tk }}_{{ $col }}']" @input="touche()" :disabled="!peut" class="w-full h-6 text-center border-0 bg-transparent text-[10px]"></td>
+                    <td class="border border-gray-400 p-0"><input type="text" x-model="observations['{{ $pref }}.sum.{{ $tk }}_{{ $col }}']" @input="touche()" :disabled="!peut" class="w-full h-6 text-center border-0 bg-transparent text-[11px] {{ in_array($col, ['moy', 'rang']) ? 'font-bold text-red-600' : 'font-bold' }}"></td>
                 @endforeach
             </tr>
         @endforeach

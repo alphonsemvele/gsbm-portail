@@ -19,15 +19,15 @@
     @foreach (['moy' => 'Moyenne', 'rang' => 'Rang', 'cote' => 'Cote'] as $k => $lib)
         <tr>
             <td class="p-1 font-medium">{{ $lib }}</td>
-            @foreach ($ua as $u)<td class="p-0"><input type="text" x-model="grille['{{ $pref }}.recap.{{ $k }}.u{{ $u }}']" @input="touche()" :disabled="!peut" class="w-full h-5 text-center border-0 bg-transparent text-[9px]"></td>@endforeach
+            @foreach ($ua as $u)<td class="p-0"><input type="text" x-model="grille['{{ $pref }}.recap.{{ $k }}.u{{ $u }}']" @input="touche()" :disabled="!peut" class="w-full h-6 text-center border-0 bg-transparent text-[11px] {{ $k === 'cote' ? 'font-bold' : 'font-bold text-red-600' }}"></td>@endforeach
         </tr>
     @endforeach
     @foreach (['moyt' => 'Moyenne trimestrielle /20', 'rangt' => 'Rang trimestriel', 'moygen' => 'Moyenne Générale de la classe'] as $k => $lib)
         <tr>
             <td class="p-1 font-medium">{{ $lib }}</td>
-            <td class="p-0" colspan="3"><input type="text" x-model="grille['{{ $pref }}.recap.{{ $k }}.1']" @input="touche()" :disabled="!peut" class="w-full h-5 text-center border-0 bg-transparent text-[9px]"></td>
-            <td class="p-0" colspan="3"><input type="text" x-model="grille['{{ $pref }}.recap.{{ $k }}.2']" @input="touche()" :disabled="!peut" class="w-full h-5 text-center border-0 bg-transparent text-[9px]"></td>
-            <td class="p-0" colspan="2"><input type="text" x-model="grille['{{ $pref }}.recap.{{ $k }}.3']" @input="touche()" :disabled="!peut" class="w-full h-5 text-center border-0 bg-transparent text-[9px]"></td>
+            <td class="p-0" colspan="3"><input type="text" x-model="grille['{{ $pref }}.recap.{{ $k }}.1']" @input="touche()" :disabled="!peut" class="w-full h-6 text-center border-0 bg-transparent text-[11px] font-bold text-red-600"></td>
+            <td class="p-0" colspan="3"><input type="text" x-model="grille['{{ $pref }}.recap.{{ $k }}.2']" @input="touche()" :disabled="!peut" class="w-full h-6 text-center border-0 bg-transparent text-[11px] font-bold text-red-600"></td>
+            <td class="p-0" colspan="2"><input type="text" x-model="grille['{{ $pref }}.recap.{{ $k }}.3']" @input="touche()" :disabled="!peut" class="w-full h-6 text-center border-0 bg-transparent text-[11px] font-bold text-red-600"></td>
         </tr>
     @endforeach
 </table>
@@ -47,11 +47,11 @@
     @endforeach
     <tr>
         <td class="p-1 font-medium">Moyenne annuelle /20</td>
-        <td class="p-0" colspan="3"><input type="text" x-model="grille['{{ $pref }}.recap.moyan']" @input="touche()" :disabled="!peut" class="w-full h-5 text-center border-0 bg-transparent text-[9px]"></td>
+        <td class="p-0" colspan="3"><input type="text" x-model="grille['{{ $pref }}.recap.moyan']" @input="touche()" :disabled="!peut" class="w-full h-6 text-center border-0 bg-transparent text-[11px] font-bold text-red-600"></td>
     </tr>
     <tr>
         <td class="p-1 font-medium">Rang</td>
-        <td class="p-0" colspan="3"><input type="text" x-model="grille['{{ $pref }}.recap.rangan']" @input="touche()" :disabled="!peut" class="w-full h-5 text-center border-0 bg-transparent text-[9px]"></td>
+        <td class="p-0" colspan="3"><input type="text" x-model="grille['{{ $pref }}.recap.rangan']" @input="touche()" :disabled="!peut" class="w-full h-6 text-center border-0 bg-transparent text-[11px] font-bold text-red-600"></td>
     </tr>
     <tr>
         <td class="p-1 font-medium">Décision du conseil de classe</td>
