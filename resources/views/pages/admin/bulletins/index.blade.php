@@ -15,7 +15,6 @@ new class extends Component {
     public string $recherche = '';
     public string $filtreClasse = '';
     public string $filtreStatut = '';
-    public array $selection = [];
 
     public function mount(): void
     {
@@ -34,6 +33,7 @@ new class extends Component {
             $bulletin->forceFill(['valide_le' => now(), 'valide_par' => auth()->id()])->save();
         }
         unset($this->base);
+        $this->skipRender(); // affichage géré par Alpine → pas de re-render → pas de saut
     }
 
     /** Rouvre le bulletin d'un élève (l'enseignant peut de nouveau le remplir). */
@@ -44,41 +44,33 @@ new class extends Component {
         $bulletin = Bulletin::where(['eleve_id' => $eleveId, 'annee_scolaire' => $this->annee])->first();
         $bulletin?->forceFill(['valide_le' => null, 'valide_par' => null])->save();
         unset($this->base);
+        $this->skipRender();
     }
 
-    /** Coche / décoche tous les bulletins actuellement affichés (hors « à venir »). */
-    public function basculerTout(): void
-    {
-        $ids = $this->lignes->where('statut', '!=', 'na')->pluck('eleve_id')->map(fn ($i) => (string) $i)->all();
-        $this->selection = (count($ids) > 0 && count($this->selection) >= count($ids)) ? [] : $ids;
-    }
-
-    /** Valide d'un coup tous les bulletins cochés. */
-    public function validerSelection(): void
+    /** Valide d'un coup tous les bulletins cochés (ids transmis par Alpine). */
+    public function validerSelection(array $ids): void
     {
         abort_unless(auth()->user()->aLeRole('admin'), 403);
 
-        foreach (array_map('intval', $this->selection) as $eleveId) {
+        foreach (array_map('intval', $ids) as $eleveId) {
             $eleve = \App\Models\Eleve::find($eleveId);
             $bulletin = $eleve ? Bulletin::pour($eleve, $this->annee) : null;
             $bulletin?->forceFill(['valide_le' => now(), 'valide_par' => auth()->id()])->save();
         }
-        $this->selection = [];
         unset($this->base);
+        $this->skipRender();
     }
 
-    /** Rouvre d'un coup tous les bulletins cochés. */
-    public function rouvrirSelection(): void
+    /** Rouvre d'un coup tous les bulletins cochés (ids transmis par Alpine). */
+    public function rouvrirSelection(array $ids): void
     {
         abort_unless(auth()->user()->aLeRole('admin'), 403);
 
-        $bulletins = Bulletin::where('annee_scolaire', $this->annee)
-            ->whereIn('eleve_id', array_map('intval', $this->selection))->get();
-        foreach ($bulletins as $b) {
+        foreach (Bulletin::where('annee_scolaire', $this->annee)->whereIn('eleve_id', array_map('intval', $ids))->get() as $b) {
             $b->forceFill(['valide_le' => null, 'valide_par' => null])->save();
         }
-        $this->selection = [];
         unset($this->base);
+        $this->skipRender();
     }
 
     #[Computed]
@@ -266,62 +258,6 @@ new class extends Component {
             @endforeach
         </div>
 
-        {{-- Bilan par classe --}}
-        <div class="rounded-2xl bg-white shadow-sm border border-gray-100 overflow-x-auto mb-5">
-            <div class="px-4 py-3 border-b border-gray-100 font-semibold text-gray-800">Bulletins par classe</div>
-            <table class="w-full text-sm" style="min-width:680px;">
-                <thead class="bg-slate-50 text-left text-gray-600">
-                    <tr>
-                        <th class="p-3">Classe</th><th class="p-3">Enseignant</th>
-                        <th class="p-3 text-center">Remplis</th><th class="p-3 text-center">Non remplis</th>
-                        <th class="p-3 text-center">Effectif</th>
-                        <th class="p-3">Dernière activité</th>
-                    </tr>
-                </thead>
-                <tbody class="divide-y divide-gray-100">
-                    @forelse ($this->parClasse as $c)
-                        {{-- Classe où personne n'a commencé : surlignée en rouge --}}
-                        <tr class="{{ $c->pas_commence === $c->effectif && $c->effectif > 0 ? 'bg-rose-50' : 'hover:bg-slate-50' }}">
-                            <td class="p-3 font-medium">{{ $c->classe }}</td>
-                            <td class="p-3 text-gray-600">{{ $c->enseignant }}</td>
-                            <td class="p-3 text-center font-semibold text-emerald-700">{{ $c->rempli }}</td>
-                            <td class="p-3 text-center font-semibold {{ $c->pas_commence > 0 ? 'text-rose-600' : 'text-amber-700' }}">
-                                {{ $c->non_rempli }}
-                                @if ($c->pas_commence > 0)<span class="block text-[11px] font-normal text-rose-500">dont {{ $c->pas_commence }} pas commencé{{ $c->pas_commence > 1 ? 's' : '' }}</span>@endif
-                            </td>
-                            <td class="p-3 text-center text-gray-700">{{ $c->effectif }}</td>
-                            <td class="p-3 text-gray-500 text-xs">{{ $c->maj?->diffForHumans() ?? '—' }}</td>
-                        </tr>
-                    @empty
-                        <tr><td colspan="6" class="p-6 text-center text-gray-500">Aucune classe.</td></tr>
-                    @endforelse
-                </tbody>
-            </table>
-        </div>
-
-        {{-- Historique de remplissage --}}
-        <div class="rounded-2xl bg-white shadow-sm border border-gray-100 overflow-x-auto mb-5">
-            <div class="px-4 py-3 border-b border-gray-100 font-semibold text-gray-800">Historique de remplissage</div>
-            <table class="w-full text-sm" style="min-width:640px;">
-                <thead class="bg-slate-50 text-left text-gray-600">
-                    <tr><th class="p-3">Quand</th><th class="p-3">Enseignant</th><th class="p-3">Élève</th><th class="p-3">Classe</th><th class="p-3 text-center">Avancement</th></tr>
-                </thead>
-                <tbody class="divide-y divide-gray-100">
-                    @forelse ($this->historique as $h)
-                        <tr class="hover:bg-slate-50">
-                            <td class="p-3 text-gray-600 text-xs whitespace-nowrap">{{ $h->quand?->format('d/m/Y H:i') ?? '—' }}</td>
-                            <td class="p-3">{{ $h->auteur }}</td>
-                            <td class="p-3">{{ $h->eleve }}</td>
-                            <td class="p-3 text-gray-600">{{ $h->classe }}</td>
-                            <td class="p-3 text-center text-xs text-gray-500">{{ $h->progression }}%</td>
-                        </tr>
-                    @empty
-                        <tr><td colspan="5" class="p-6 text-center text-gray-500">Aucun remplissage enregistré pour l'instant.</td></tr>
-                    @endforelse
-                </tbody>
-            </table>
-        </div>
-
         {{-- Filtres --}}
         <div class="flex flex-wrap gap-2 mb-4">
             <input type="search" wire:model.live.debounce.300ms="recherche" placeholder="Nom ou matricule…" class="rounded-lg border border-gray-300 p-2.5 text-sm">
@@ -337,22 +273,42 @@ new class extends Component {
             </select>
         </div>
 
+        {{-- Sélection + actions : 100% côté navigateur (Alpine). Le serveur enregistre
+             sans re-render (skipRender) → la page ne saute jamais. --}}
+        <div x-data="{
+            selection: [],
+            toutCocher(ev) {
+                const ids = [...$root.querySelectorAll('.js-sel')].map(b => Number(b.value));
+                this.selection = ev.target.checked ? ids : [];
+            },
+            validerSel() {
+                if (!this.selection.length || !confirm('Valider les ' + this.selection.length + ' bulletins cochés ? Les enseignants ne pourront plus les modifier.')) return;
+                const ids = [...this.selection];
+                $wire.validerSelection(ids);
+                ids.forEach(id => window.dispatchEvent(new CustomEvent('verrou-set', { detail: { id, v: true } })));
+                this.selection = [];
+            },
+            rouvrirSel() {
+                if (!this.selection.length || !confirm('Rouvrir les ' + this.selection.length + ' bulletins cochés ? Les enseignants pourront de nouveau les modifier.')) return;
+                const ids = [...this.selection];
+                $wire.rouvrirSelection(ids);
+                ids.forEach(id => window.dispatchEvent(new CustomEvent('verrou-set', { detail: { id, v: false } })));
+                this.selection = [];
+            },
+        }">
         {{-- Barre d'action groupée : apparaît dès qu'un bulletin est coché --}}
-        @if (count($selection) > 0)
-            <div class="flex flex-wrap items-center gap-2 mb-3 rounded-xl bg-indigo-50 border border-indigo-100 px-4 py-2.5">
-                <span class="text-sm font-semibold text-indigo-800">{{ count($selection) }} bulletin{{ count($selection) > 1 ? 's' : '' }} sélectionné{{ count($selection) > 1 ? 's' : '' }}</span>
-                <button type="button" wire:click="validerSelection" wire:confirm="Valider les {{ count($selection) }} bulletins cochés ? Les enseignants ne pourront plus les modifier." class="rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-indigo-700">🔒 Valider la sélection</button>
-                <button type="button" wire:click="rouvrirSelection" wire:confirm="Rouvrir les {{ count($selection) }} bulletins cochés ? Les enseignants pourront de nouveau les modifier." class="rounded-lg bg-amber-500 px-3 py-1.5 text-xs font-semibold text-white hover:bg-amber-600">🔓 Rouvrir la sélection</button>
-                <button type="button" wire:click="$set('selection', [])" class="ml-auto text-xs font-medium text-gray-500 hover:text-gray-800">Annuler</button>
-            </div>
-        @endif
+        <div x-show="selection.length" style="display:none" class="flex flex-wrap items-center gap-2 mb-3 rounded-xl bg-indigo-50 border border-indigo-100 px-4 py-2.5">
+            <span class="text-sm font-semibold text-indigo-800"><span x-text="selection.length"></span> bulletin(s) sélectionné(s)</span>
+            <button type="button" @click="validerSel()" class="rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-indigo-700">🔒 Valider la sélection</button>
+            <button type="button" @click="rouvrirSel()" class="rounded-lg bg-amber-500 px-3 py-1.5 text-xs font-semibold text-white hover:bg-amber-600">🔓 Rouvrir la sélection</button>
+            <button type="button" @click="selection = []" class="ml-auto text-xs font-medium text-gray-500 hover:text-gray-800">Annuler</button>
+        </div>
 
         <div class="rounded-2xl bg-white shadow-sm border border-gray-100 overflow-x-auto">
             <table class="w-full text-sm">
                 <thead class="bg-slate-50 text-left text-gray-600">
                     <tr>
-                        @php($selectionnables = $this->lignes->where('statut', '!=', 'na')->count())
-                        <th class="p-3 w-10"><input type="checkbox" wire:click="basculerTout" @checked($selectionnables > 0 && count($selection) >= $selectionnables) class="rounded border-gray-300" title="Tout cocher / décocher"></th>
+                        <th class="p-3 w-10"><input type="checkbox" @change="toutCocher($event)" class="rounded border-gray-300" title="Tout cocher / décocher"></th>
                         <th class="p-3">Élève</th><th class="p-3">Classe</th><th class="p-3">Section / Niveau</th>
                         <th class="p-3">Avancement</th><th class="p-3">Statut</th><th class="p-3">Actions</th>
                     </tr>
@@ -360,10 +316,10 @@ new class extends Component {
                 <tbody class="divide-y divide-gray-100">
                     @forelse ($this->lignes as $l)
                         {{-- Pas encore commencé : ligne surlignée en rouge --}}
-                        <tr class="{{ $l->statut === 'vide' ? 'bg-rose-50 hover:bg-rose-100' : 'hover:bg-slate-50' }}" wire:key="b-{{ $l->eleve_id }}">
+                        <tr x-data="{ v: @js((bool) $l->valide) }" @verrou-set.window="if ($event.detail.id === {{ $l->eleve_id }}) v = $event.detail.v" class="{{ $l->statut === 'vide' ? 'bg-rose-50 hover:bg-rose-100' : 'hover:bg-slate-50' }}" wire:key="b-{{ $l->eleve_id }}">
                             <td class="p-3">
                                 @if ($l->statut !== 'na')
-                                    <input type="checkbox" value="{{ $l->eleve_id }}" wire:model.live="selection" class="rounded border-gray-300">
+                                    <input type="checkbox" value="{{ $l->eleve_id }}" x-model.number="selection" class="js-sel rounded border-gray-300">
                                 @endif
                             </td>
                             <td class="p-3"><div class="font-medium">{{ $l->nom }}</div><div class="font-mono text-xs text-gray-400">{{ $l->matricule }}</div></td>
@@ -379,17 +335,14 @@ new class extends Component {
                                 @php($badge = ['complet' => 'bg-emerald-100 text-emerald-700', 'en_cours' => 'bg-amber-100 text-amber-700', 'vide' => 'bg-rose-100 text-rose-700', 'na' => 'bg-gray-100 text-gray-500'][$l->statut])
                                 @php($txt = ['complet' => 'Complet', 'en_cours' => 'En cours', 'vide' => 'À remplir', 'na' => 'À venir'][$l->statut])
                                 <span class="inline-block px-2.5 py-0.5 rounded-full text-xs font-semibold {{ $badge }}">{{ $txt }}</span>
-                                @if ($l->valide)<span class="ml-1 inline-block px-2 py-0.5 rounded-full text-xs font-semibold bg-indigo-100 text-indigo-700">🔒 Validé</span>@endif
+                                @if ($l->statut !== 'na')<span x-show="v" style="display:none" class="ml-1 inline-block px-2 py-0.5 rounded-full text-xs font-semibold bg-indigo-100 text-indigo-700">🔒 Validé</span>@endif
                             </td>
                             <td class="p-3">
                                 @if ($l->statut !== 'na')
                                     <div class="flex flex-wrap items-center gap-1.5">
                                         <a href="{{ route('bulletin.remplir', ['eleveId' => $l->eleve_id]) }}" class="inline-flex items-center gap-1 rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-indigo-700">Voir</a>
-                                        @if ($l->valide)
-                                            <button type="button" wire:click="rouvrir({{ $l->eleve_id }})" wire:confirm="Rouvrir ce bulletin ? L'enseignant pourra de nouveau le modifier." class="rounded-lg bg-amber-500 px-3 py-1.5 text-xs font-semibold text-white hover:bg-amber-600">🔓 Rouvrir</button>
-                                        @else
-                                            <button type="button" wire:click="valider({{ $l->eleve_id }})" wire:confirm="Valider ce bulletin ? L'enseignant ne pourra plus le modifier (lecture seule)." class="rounded-lg bg-gray-800 px-3 py-1.5 text-xs font-semibold text-white hover:bg-black">🔒 Valider</button>
-                                        @endif
+                                        <button type="button" x-show="v" style="display:none" @click="if (confirm('Rouvrir ce bulletin ? L’enseignant pourra de nouveau le modifier.')) { v = false; $wire.rouvrir({{ $l->eleve_id }}) }" class="rounded-lg bg-amber-500 px-3 py-1.5 text-xs font-semibold text-white hover:bg-amber-600">🔓 Rouvrir</button>
+                                        <button type="button" x-show="!v" @click="if (confirm('Valider ce bulletin ? L’enseignant ne pourra plus le modifier (lecture seule).')) { v = true; $wire.valider({{ $l->eleve_id }}) }" class="rounded-lg bg-gray-800 px-3 py-1.5 text-xs font-semibold text-white hover:bg-black">🔒 Valider</button>
                                     </div>
                                 @else
                                     <span class="text-xs text-gray-400">—</span>
@@ -401,6 +354,7 @@ new class extends Component {
                     @endforelse
                 </tbody>
             </table>
+        </div>
         </div>
     </div>
     @endvolt

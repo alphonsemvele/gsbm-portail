@@ -114,10 +114,11 @@ new class extends Component {
             'valide_par' => auth()->id(),
         ])->save();
 
-        // Mise à jour sur place (pas de rechargement → pas de saut de page).
         $this->verrouille = true;
         $this->peutModifier = false;
-        $this->dispatch('verrou-change', peut: false);
+        // L'affichage est déjà mis à jour côté Alpine ; on N'invoque PAS de re-render
+        // (skipRender) → aucun re-morph du DOM, donc la page ne bouge pas.
+        $this->skipRender();
     }
 
     /** L'admin rouvre le bulletin : l'enseignant peut de nouveau le remplir. */
@@ -130,7 +131,7 @@ new class extends Component {
 
         $this->verrouille = false;
         $this->peutModifier = true;
-        $this->dispatch('verrou-change', peut: true);
+        $this->skipRender();
     }
 
     public function retour(): string
@@ -167,6 +168,7 @@ new class extends Component {
             grille: @js((object) $grille),
             observations: @js((object) $observations),
             peut: @js($peutModifier),
+            verrou: @js($verrouille),
             enEnvoi: false, sauvegarde: false, modif: false, erreur: false, minuteur: null,
             init() {
                 // Reprend un brouillon local non enregistré (coupure réseau, onglet fermé…).
@@ -212,20 +214,20 @@ new class extends Component {
                     .then(() => { clearTimeout(secours); this.enEnvoi = false; this.sauvegarde = true; this.modif = false; try { localStorage.setItem(this.cle, JSON.stringify({ dirty: false })); } catch (e) {} setTimeout(() => this.sauvegarde = false, 2500); })
                     .catch(() => { clearTimeout(secours); this.enEnvoi = false; this.erreur = true; }); // données gardées en local
             },
-            // Valider / Rouvrir : l'action Livewire re-morph le DOM et le navigateur
-            // perd la position de défilement (« ça part en bas »). On mémorise la
-            // position avant et on la restaure après le morph → la page ne bouge pas.
+            // Valider / Rouvrir : on met l'affichage à jour tout de suite ici, et le
+            // serveur enregistre SANS re-render (skipRender) → aucun re-morph du DOM,
+            // donc la page ne bouge pas d'un pixel.
             verrouiller() {
                 if (!confirm('Valider ce bulletin ? L’enseignant ne pourra plus le modifier (lecture seule).')) return;
-                const y = window.scrollY;
-                $wire.valider().then(() => window.scrollTo({ top: y, behavior: 'instant' }));
+                this.verrou = true; this.peut = false;
+                $wire.valider();
             },
             deverrouiller() {
                 if (!confirm('Rouvrir ce bulletin ? L’enseignant pourra de nouveau le modifier.')) return;
-                const y = window.scrollY;
-                $wire.rouvrir().then(() => window.scrollTo({ top: y, behavior: 'instant' }));
+                this.verrou = false; this.peut = true;
+                $wire.rouvrir();
             },
-        }" @verrou-change.window="peut = $event.detail.peut">
+        }">
 
             {{-- Barre d'action --}}
             <div class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-gray-200 px-3 sm:px-5 py-2.5 flex flex-wrap items-center gap-3 shadow-sm">
@@ -235,27 +237,26 @@ new class extends Component {
                     <div class="text-xs text-gray-500">{{ $classeNom }} · {{ \App\Bulletins\ModeleBulletin::libelleType($type) }}</div>
                 </div>
                 @if ($peutModifier)
+                  <template x-if="peut">
+                   <div class="flex flex-wrap items-center gap-3">
                     <button type="button" @click="sauver()" class="px-4 py-2 rounded-lg text-white text-sm font-semibold" :class="enEnvoi ? 'bg-emerald-400' : (erreur ? 'bg-rose-600 hover:bg-rose-700' : 'bg-emerald-600 hover:bg-emerald-700')" :disabled="enEnvoi">
                         <span x-show="!enEnvoi" x-text="erreur ? 'Réessayer' : 'Enregistrer'"></span><span x-show="enEnvoi">Envoi…</span>
                     </button>
                     <span x-show="sauvegarde" x-transition.opacity class="text-xs font-medium text-emerald-600">✓ enregistré</span>
                     <span x-show="modif && !enEnvoi && !sauvegarde && !erreur" class="text-xs font-medium text-amber-600">● non enregistré</span>
                     <span x-show="erreur" class="text-xs font-medium text-rose-600">⚠ connexion perdue — vos notes sont gardées, cliquez Réessayer</span>
+                   </div>
+                  </template>
                 @endif
                 @if ($estAdmin)
-                    @if ($verrouille)
-                        <button type="button" @click="deverrouiller()" class="px-4 py-2 rounded-lg bg-amber-500 hover:bg-amber-600 text-white text-sm font-semibold">🔓 Rouvrir</button>
-                    @else
-                        <button type="button" @click="verrouiller()" class="px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold">🔒 Valider</button>
-                    @endif
+                    <button type="button" x-show="verrou" style="display:none" @click="deverrouiller()" class="px-4 py-2 rounded-lg bg-amber-500 hover:bg-amber-600 text-white text-sm font-semibold">🔓 Rouvrir</button>
+                    <button type="button" x-show="!verrou" @click="verrouiller()" class="px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold">🔒 Valider</button>
                 @endif
             </div>
 
-            @if ($verrouille)
-                <div class="bg-amber-50 border-b border-amber-200 text-amber-800 text-sm text-center py-2 px-3">
-                    🔒 Bulletin <strong>validé</strong> — lecture seule.@if ($estAdmin) Cliquez « Rouvrir » pour autoriser à nouveau la saisie.@endif
-                </div>
-            @endif
+            <div x-show="verrou" style="display:none" class="bg-amber-50 border-b border-amber-200 text-amber-800 text-sm text-center py-2 px-3">
+                🔒 Bulletin <strong>validé</strong> — lecture seule.@if ($estAdmin) Cliquez « Rouvrir » pour autoriser à nouveau la saisie.@endif
+            </div>
 
             {{-- Navigation haut --}}
             <div class="flex items-center justify-center gap-4 py-3 px-3">
