@@ -56,7 +56,7 @@ name('impression.classe');
                     @if ($type && ModeleBulletin::existe($type))
                         <a href="{{ route('impression.eleve', ['eleveId' => $ins->eleve_id]) }}"
                            class="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3.5 py-2 text-sm font-semibold text-white hover:bg-indigo-700">
-                            🖨️ Imprimer
+                            📥 Télécharger le PDF
                         </a>
                     @else
                         <span class="text-xs text-gray-400">—</span>
