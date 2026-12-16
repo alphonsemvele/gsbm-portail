@@ -760,8 +760,13 @@ class ModeleBulletin
             'anglophone' => $cherche([
                 'NURSERY 1' => 'na1', 'NURSERY 2' => 'na2', 'NURSERY 3' => 'na3',
                 'NURSERY ONE' => 'na1', 'NURSERY TWO' => 'na2', 'NURSERY THREE' => 'na3',
+                // Noms en toutes lettres…
                 'CLASS ONE' => 'pp0', 'CLASS TWO' => 'pp1', 'CLASS THREE' => 'pp3',
                 'CLASS FOUR' => 'pp4', 'CLASS FIVE' => 'pp6', 'CLASS SIX' => 'pp7',
+                // …ou en chiffres (ex. « CLASS 2 »). Niveau 1 : classes 1-2 ;
+                // Niveau 2 : 3-4 ; Niveau 3 : 5-6.
+                'CLASS 1' => 'pp0', 'CLASS 2' => 'pp1', 'CLASS 3' => 'pp3',
+                'CLASS 4' => 'pp4', 'CLASS 5' => 'pp6', 'CLASS 6' => 'pp7',
             ]),
             default => $cherche(['PETITE' => 'mf1', 'MOYENNE' => 'mf1', 'GRANDE' => 'mf2', 'SECTION 1' => 'mf1', 'SECTION 2' => 'mf2', 'MF1' => 'mf1', 'MF2' => 'mf2']),
         };
