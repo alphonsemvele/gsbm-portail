@@ -94,8 +94,12 @@
         .no-print { display: none !important; }
         .impression-feuilles { gap: 0 !important; padding: 0 !important; display: block !important; }
         /* Annule le zoom d'aperçu : à l'impression, plein format A4. */
-        .feuille-a4 { box-shadow: none !important; width: 100% !important; zoom: 1 !important; margin: 0 auto !important; page-break-after: always; break-after: page; }
+        .feuille-a4 { box-shadow: none !important; width: 100% !important; zoom: 1 !important; margin: 0 auto !important; overflow: hidden; page-break-after: always; break-after: page; }
         .feuille-a4:last-child { page-break-after: auto; break-after: auto; }
+        /* Les pages en image pleine font presque toute la hauteur A4. Si le
+           navigateur ajoute son en-tête/pied, elles déborderaient sur une page
+           blanche : on borne leur hauteur pour qu'elles tiennent dans tous les cas. */
+        .feuille-img { max-height: 258mm; width: auto !important; max-width: 100%; margin: 0 auto; display: block; }
         /* Ne pas couper une compétence en plein milieu entre deux pages. */
         .feuille-contenu tbody { break-inside: avoid; page-break-inside: avoid; }
     }
