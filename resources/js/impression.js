@@ -5,6 +5,28 @@
 import { jsPDF } from 'jspdf';
 import html2canvas from 'html2canvas';
 
+// Largeur réelle (px) d'une feuille selon son orientation (A4 @96dpi).
+function largeurFeuille(el) {
+    return el.classList.contains('feuille-large') ? 1123 : 794;
+}
+
+// Ajuste l'AFFICHAGE : chaque feuille est réduite (zoom) pour tenir dans la
+// largeur disponible — sinon les grilles paysage débordent à droite à l'écran.
+// Le PDF, lui, est toujours capturé à taille réelle (voir construire()).
+function ajusterApercu() {
+    const cont = document.querySelector('.impression-feuilles');
+    if (!cont) return;
+    const dispo = cont.clientWidth || window.innerWidth;
+    cont.querySelectorAll('.feuille-a4').forEach((el) => {
+        const z = Math.min(1, (dispo - 4) / largeurFeuille(el));
+        el.style.zoom = z < 1 ? String(z) : '';
+    });
+}
+window.ajusterApercu = ajusterApercu;
+window.addEventListener('DOMContentLoaded', ajusterApercu);
+window.addEventListener('load', ajusterApercu);
+window.addEventListener('resize', ajusterApercu);
+
 async function construire(nom, onProgress) {
     const cont = document.querySelector('.impression-feuilles');
     if (!cont) return null;
@@ -14,9 +36,12 @@ async function construire(nom, onProgress) {
     // La page est déjà affichée dans la mise en page « pour-pdf » : ce qu'on voit
     // à l'écran est exactement ce qui est capturé ici (WYSIWYG).
     cont.classList.add('pour-pdf');
+    // Capture à TAILLE RÉELLE (sans le zoom d'aperçu) pour une bonne résolution.
+    feuilles.forEach((el) => { el.style.zoom = ''; });
+    await new Promise((r) => setTimeout(r, 60));
 
     let doc = null;
-    {
+    try {
         for (let i = 0; i < feuilles.length; i++) {
             const el = feuilles[i];
             const paysage = el.classList.contains('feuille-large');
@@ -50,6 +75,9 @@ async function construire(nom, onProgress) {
 
             if (onProgress) onProgress(i + 1, feuilles.length);
         }
+    } finally {
+        // Rétablit le zoom d'aperçu (pour que l'écran reste ajusté après coup).
+        ajusterApercu();
     }
     return doc;
 }
