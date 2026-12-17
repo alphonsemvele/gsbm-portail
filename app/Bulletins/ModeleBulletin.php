@@ -761,6 +761,35 @@ class ModeleBulletin
     }
 
     /**
+     * Le RANG de l'élève tel que saisi dans le récapitulatif, pour le niveau
+     * donné : on renvoie le plus récent rempli (annuel, sinon 3e, 2e, 1er
+     * trimestre). Francophone : grille recap.rang* ; anglophone : observations
+     * sum.*_rang. Vide si rien n'est saisi.
+     */
+    public static function rangNiveau(string $type, array $grille, array $observations, ?string $pref): string
+    {
+        if ($pref === null) {
+            return '';
+        }
+        if ($type === 'anglophone') {
+            foreach (['an', 't3', 't2', 't1'] as $t) {
+                $v = trim((string) ($observations[$pref.'.sum.'.$t.'_rang'] ?? ''));
+                if ($v !== '') {
+                    return $v;
+                }
+            }
+            return '';
+        }
+        foreach (['rangan', 'rangt.3', 'rangt.2', 'rangt.1'] as $k) {
+            $v = trim((string) ($grille[$pref.'.recap.'.$k] ?? ''));
+            if ($v !== '') {
+                return $v;
+            }
+        }
+        return '';
+    }
+
+    /**
      * Préfixe du niveau correspondant à la CLASSE actuelle de l'élève. Un même
      * livret couvre plusieurs années (SIL→CM2…) ; on n'imprime que le niveau de
      * l'année en cours, pour ignorer un niveau d'une année passée resté rempli.

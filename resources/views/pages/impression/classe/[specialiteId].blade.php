@@ -50,11 +50,18 @@ name('impression.classe');
                      niveau d'une année passée resté rempli dans le même livret). --}}
                 @php($pref = ($b && $type) ? ModeleBulletin::prefPourClasse($type, $classe->name, $b->grille ?? []) : null)
                 @php($prog = ($b && $type) ? ModeleBulletin::progressionNiveau($type, $b->grille ?? [], $pref) : 0)
+                @php($rang = ($b && $type) ? ModeleBulletin::rangNiveau($type, $b->grille ?? [], $b->observations ?? [], $pref) : '')
                 <div class="flex items-center gap-3 p-3 sm:p-4 {{ $prog === 0 ? 'bg-rose-50' : '' }}">
                     <div class="flex-1 min-w-0">
                         <div class="font-medium text-gray-900 truncate">{{ $ins->eleve->nomComplet() }}</div>
                         <div class="text-xs text-gray-400 font-mono">{{ $ins->eleve->matricule }}</div>
                     </div>
+                    @if ($rang !== '')
+                        <div class="shrink-0 rounded-lg bg-indigo-50 border border-indigo-100 px-2.5 py-1 text-center">
+                            <div class="text-[10px] uppercase tracking-wide text-indigo-400 leading-none">Rang</div>
+                            <div class="text-sm font-bold text-indigo-700 leading-tight">{{ $rang }}</div>
+                        </div>
+                    @endif
                     <div class="text-xs font-semibold {{ $prog > 0 ? 'text-emerald-600' : 'text-rose-600' }}">{{ $prog > 0 ? $prog.'% rempli' : 'VIDE' }}</div>
                     @if ($type && ModeleBulletin::existe($type))
                         <a href="{{ route('impression.eleve', ['eleveId' => $ins->eleve_id]) }}"
