@@ -46,13 +46,16 @@ name('impression.classe');
             @forelse ($inscriptions as $ins)
                 @php($b = $bulletins->get($ins->eleve_id))
                 @php($type = $b?->type ?? ModeleBulletin::typePour($ins->eleve, $annee))
-                @php($prog = ($b && $type) ? ModeleBulletin::progression($type, $b->grille ?? []) : 0)
-                <div class="flex items-center gap-3 p-3 sm:p-4">
+                {{-- Avancement du niveau de CETTE classe uniquement (on ignore un
+                     niveau d'une année passée resté rempli dans le même livret). --}}
+                @php($pref = ($b && $type) ? ModeleBulletin::prefPourClasse($type, $classe->name, $b->grille ?? []) : null)
+                @php($prog = ($b && $type) ? ModeleBulletin::progressionNiveau($type, $b->grille ?? [], $pref) : 0)
+                <div class="flex items-center gap-3 p-3 sm:p-4 {{ $prog === 0 ? 'bg-rose-50' : '' }}">
                     <div class="flex-1 min-w-0">
                         <div class="font-medium text-gray-900 truncate">{{ $ins->eleve->nomComplet() }}</div>
                         <div class="text-xs text-gray-400 font-mono">{{ $ins->eleve->matricule }}</div>
                     </div>
-                    <div class="text-xs {{ $prog > 0 ? 'text-emerald-600' : 'text-gray-400' }}">{{ $prog }}% rempli</div>
+                    <div class="text-xs font-semibold {{ $prog > 0 ? 'text-emerald-600' : 'text-rose-600' }}">{{ $prog > 0 ? $prog.'% rempli' : 'VIDE' }}</div>
                     @if ($type && ModeleBulletin::existe($type))
                         <a href="{{ route('impression.eleve', ['eleveId' => $ins->eleve_id]) }}"
                            class="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3.5 py-2 text-sm font-semibold text-white hover:bg-indigo-700">

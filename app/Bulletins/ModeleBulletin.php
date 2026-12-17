@@ -736,6 +736,31 @@ class ModeleBulletin
     }
 
     /**
+     * Avancement 0-100 pour UN SEUL niveau (préfixe) — ex. la classe de l'année
+     * en cours. Contrairement à progression(), on ne compte QUE les cases de ce
+     * niveau, pour savoir si le bulletin de CETTE année est rempli (en ignorant
+     * d'éventuelles données d'une année passée restées dans le même livret).
+     */
+    public static function progressionNiveau(string $type, array $grille, ?string $pref): int
+    {
+        if ($pref === null) {
+            return self::progression($type, $grille);
+        }
+        $cles = array_filter(self::clesRemplissables($type), fn ($c) => str_starts_with($c, $pref.'.'));
+        if (empty($cles)) {
+            return 0;
+        }
+        $remplis = 0;
+        foreach ($cles as $c) {
+            if (! empty($grille[$c] ?? null)) {
+                $remplis++;
+            }
+        }
+
+        return (int) round($remplis / count($cles) * 100);
+    }
+
+    /**
      * Préfixe du niveau correspondant à la CLASSE actuelle de l'élève. Un même
      * livret couvre plusieurs années (SIL→CM2…) ; on n'imprime que le niveau de
      * l'année en cours, pour ignorer un niveau d'une année passée resté rempli.
