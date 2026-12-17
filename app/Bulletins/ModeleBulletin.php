@@ -761,6 +761,27 @@ class ModeleBulletin
     }
 
     /**
+     * Le bulletin de ce niveau contient-il la moindre donnée ? On regarde TOUT :
+     * grilles de notes, récapitulatif (moyennes/rangs/cotes) ET synthèse /
+     * observations (appréciations, décision…). Sert à ne marquer « VIDE » que
+     * ce qui est réellement vierge.
+     */
+    public static function aDonneesNiveau(string $type, array $grille, array $observations, ?string $pref): bool
+    {
+        if ($pref === null) {
+            return self::prefsAvecDonnees($type, $grille) !== [];
+        }
+        foreach ([$grille, $observations] as $source) {
+            foreach ($source as $k => $v) {
+                if (str_starts_with((string) $k, $pref.'.') && trim((string) $v) !== '') {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    /**
      * Le RANG de l'élève tel que saisi dans le récapitulatif, pour le niveau
      * donné : on renvoie le plus récent rempli (annuel, sinon 3e, 2e, 1er
      * trimestre). Francophone : grille recap.rang* ; anglophone : observations

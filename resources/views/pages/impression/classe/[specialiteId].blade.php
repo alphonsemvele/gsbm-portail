@@ -50,8 +50,9 @@ name('impression.classe');
                      niveau d'une année passée resté rempli dans le même livret). --}}
                 @php($pref = ($b && $type) ? ModeleBulletin::prefPourClasse($type, $classe->name, $b->grille ?? []) : null)
                 @php($prog = ($b && $type) ? ModeleBulletin::progressionNiveau($type, $b->grille ?? [], $pref) : 0)
+                @php($aDonnees = ($b && $type) ? ModeleBulletin::aDonneesNiveau($type, $b->grille ?? [], $b->observations ?? [], $pref) : false)
                 @php($rang = ($b && $type) ? ModeleBulletin::rangNiveau($type, $b->grille ?? [], $b->observations ?? [], $pref) : '')
-                <div class="flex items-center gap-3 p-3 sm:p-4 {{ $prog === 0 ? 'bg-rose-50' : '' }}">
+                <div class="flex items-center gap-3 p-3 sm:p-4 {{ ! $aDonnees ? 'bg-rose-50' : '' }}">
                     <div class="flex-1 min-w-0">
                         <div class="font-medium text-gray-900 truncate">{{ $ins->eleve->nomComplet() }}</div>
                         <div class="text-xs text-gray-400 font-mono">{{ $ins->eleve->matricule }}</div>
@@ -62,7 +63,13 @@ name('impression.classe');
                             <div class="text-sm font-bold text-indigo-700 leading-tight">{{ $rang }}</div>
                         </div>
                     @endif
-                    <div class="text-xs font-semibold {{ $prog > 0 ? 'text-emerald-600' : 'text-rose-600' }}">{{ $prog > 0 ? $prog.'% rempli' : 'VIDE' }}</div>
+                    @if (! $aDonnees)
+                        <div class="text-xs font-semibold text-rose-600">VIDE</div>
+                    @elseif ($prog > 0)
+                        <div class="text-xs font-semibold text-emerald-600">{{ $prog }}% rempli</div>
+                    @else
+                        <div class="text-xs font-semibold text-amber-600">en cours</div>
+                    @endif
                     @if ($type && ModeleBulletin::existe($type))
                         <a href="{{ route('impression.eleve', ['eleveId' => $ins->eleve_id]) }}"
                            class="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3.5 py-2 text-sm font-semibold text-white hover:bg-indigo-700">
