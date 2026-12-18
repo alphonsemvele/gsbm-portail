@@ -16,6 +16,8 @@
 >
     @foreach ($pages as $i => $page)
         @php($large = in_array($page['kind'] ?? '', ['primaire_fr_grid', 'primary_grid', 'grille_visages'], true))
+        @php($pageNotes = in_array($page['kind'] ?? '', ['primaire_fr_grid', 'primary_grid', 'grille_visages', 'primaire_fr_recap', 'primary_summary'], true))
+        @php($nomEleve = trim(($valeurs['nom'] ?? '').' '.($valeurs['prenoms'] ?? '')))
         <div class="feuille-a4 {{ $large ? 'feuille-large' : '' }}">
             @if (isset($page['img']))
                 <img src="/bulletins/{{ $page['img'] }}?v={{ @filemtime(public_path('bulletins/'.$page['img'])) ?: 1 }}" alt="Page {{ $i + 1 }}" class="feuille-img select-none" draggable="false">
@@ -34,6 +36,9 @@
             @else
                 <div class="feuille-contenu">
                     @include('components.bulletin.page', ['page' => $page, 'type' => $type, 'annee' => $annee, 'valeurs' => $valeurs])
+                    @if ($pageNotes && $nomEleve !== '')
+                        <div class="pied-nom-eleve">{{ $nomEleve }}</div>
+                    @endif
                 </div>
             @endif
         </div>
@@ -87,6 +92,19 @@
     .pour-pdf table.grille-ang tr:first-child td:first-child { width: 4%; }
     .pour-pdf table.grille-ang tr:first-child td:nth-child(2) { width: 14%; }
     .pour-pdf table.grille-ang tr:first-child td:nth-child(3) { width: 9%; }
+
+    /* Nom de l'enfant répété en bas de chaque page de notes (repère papier). */
+    .pied-nom-eleve {
+        margin-top: 8px;
+        padding-top: 3px;
+        border-top: 1px solid #cbd5e1;
+        text-align: right;
+        font-size: 9px;
+        font-weight: 700;
+        letter-spacing: .02em;
+        text-transform: uppercase;
+        color: #334155;
+    }
 
     @media print {
         @page { size: A4 portrait; margin: 6mm; }
