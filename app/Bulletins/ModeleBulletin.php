@@ -811,11 +811,16 @@ class ModeleBulletin
     }
 
     /**
-     * Préfixe du niveau correspondant à la CLASSE actuelle de l'élève. Un même
-     * livret couvre plusieurs années (SIL→CM2…) ; on n'imprime que le niveau de
-     * l'année en cours, pour ignorer un niveau d'une année passée resté rempli.
-     * Si le nom de classe n'est pas reconnu : on retombe sur l'unique niveau
-     * renseigné (s'il n'y en a qu'un), sinon null (on imprimera tout).
+     * Préfixe du niveau correspondant à la CLASSE actuelle de l'élève.
+     *
+     * PRIMAIRE : correspondance STRICTE par nom de classe (CM1→fp4, CLASS 2→pp1…),
+     * pour n'afficher que le niveau de l'année en cours et ignorer un niveau d'une
+     * année passée resté rempli dans le même livret.
+     *
+     * NURSERY / MATERNELLE : la numérotation des classes ne colle PAS aux préfixes
+     * du livret (ex. « NURSERY 2 » saisi sous na1). On prend donc le préfixe de la
+     * bonne famille (na… pour la nursery, mf… pour la maternelle) qui porte
+     * réellement des données ; à défaut, le premier niveau (bulletin vierge).
      */
     public static function prefPourClasse(string $type, string $classeNom, array $grille = []): ?string
     {
@@ -829,30 +834,29 @@ class ModeleBulletin
             return null;
         };
 
-        $pref = match ($type) {
-            // Ordre important : jetons les plus spécifiques d'abord (CE1 avant CE…).
-            'primaire_franco' => $cherche(['SIL' => 'fp0', 'CP' => 'fp1', 'CE1' => 'fp2', 'CE2' => 'fp3', 'CM1' => 'fp4', 'CM2' => 'fp5']),
-            'anglophone' => $cherche([
-                'NURSERY 1' => 'na1', 'NURSERY 2' => 'na2', 'NURSERY 3' => 'na3',
-                'NURSERY ONE' => 'na1', 'NURSERY TWO' => 'na2', 'NURSERY THREE' => 'na3',
-                // Noms en toutes lettres…
+        // --- PRIMAIRE : mapping strict par nom ---
+        if ($type === 'primaire_franco') {
+            return $cherche(['SIL' => 'fp0', 'CE1' => 'fp2', 'CE2' => 'fp3', 'CM1' => 'fp4', 'CM2' => 'fp5', 'CP' => 'fp1']);
+        }
+        if ($type === 'anglophone' && str_contains($n, 'CLASS')) {
+            return $cherche([
                 'CLASS ONE' => 'pp0', 'CLASS TWO' => 'pp1', 'CLASS THREE' => 'pp3',
                 'CLASS FOUR' => 'pp4', 'CLASS FIVE' => 'pp6', 'CLASS SIX' => 'pp7',
-                // …ou en chiffres (ex. « CLASS 2 »). Niveau 1 : classes 1-2 ;
-                // Niveau 2 : 3-4 ; Niveau 3 : 5-6.
                 'CLASS 1' => 'pp0', 'CLASS 2' => 'pp1', 'CLASS 3' => 'pp3',
                 'CLASS 4' => 'pp4', 'CLASS 5' => 'pp6', 'CLASS 6' => 'pp7',
-            ]),
-            default => $cherche(['PETITE' => 'mf1', 'MOYENNE' => 'mf1', 'GRANDE' => 'mf2', 'SECTION 1' => 'mf1', 'SECTION 2' => 'mf2', 'MF1' => 'mf1', 'MF2' => 'mf2']),
-        };
-
-        if ($pref !== null) {
-            return $pref;
+            ]);
         }
 
-        $avecDonnees = self::prefsAvecDonnees($type, $grille);
+        // --- NURSERY (anglophone) / MATERNELLE : préfixe réellement rempli ---
+        $famille = $type === 'anglophone' ? 'na' : 'mf';
+        foreach (self::prefsAvecDonnees($type, $grille) as $p) {
+            if (str_starts_with($p, $famille)) {
+                return $p;
+            }
+        }
 
-        return count($avecDonnees) === 1 ? $avecDonnees[0] : null;
+        // Rien de rempli : repli sur le 1er niveau de la famille (bulletin vierge).
+        return $famille.'1';
     }
 
     /**
